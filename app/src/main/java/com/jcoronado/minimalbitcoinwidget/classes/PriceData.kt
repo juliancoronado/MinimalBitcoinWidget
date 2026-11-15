@@ -16,6 +16,8 @@ data class PriceData(
     val priceChangePercentage30d: Double,
     @SerializedName("sparkline_in_7d")
     val sparklineIn7d: SparklineData? = null,
+    @SerializedName("sparkline_in_30d")
+    val sparklineIn30d: SparklineData? = null,
     val isMock: Boolean = false
 ) {
     data class SparklineData(
@@ -41,15 +43,17 @@ data class PriceData(
     /**
      * Returns the sliced and trend-normalized sparkline price list for the given time interval index.
      * Index mappings:
-     * - 0: 24h (last 25 points, covering 24 hourly intervals)
-     * - 1: 7d (all points)
-     * - 2: 30d (empty list, as CoinGecko only provides 7d sparklines)
+     * - 0: 24h (last 25 points from 7d sparkline, covering 24 hourly intervals)
+     * - 1: 7d (all 7d sparkline points)
+     * - 2: 30d (all 30d sparkline points, downsampled to 4h intervals)
      */
     fun getSparklineForInterval(index: Int): List<Double> {
-        val rawPrices = sparklineIn7d?.prices ?: return emptyList()
-        if (rawPrices.isEmpty()) return emptyList()
+        val rawPrices = when (index) {
+            2 -> sparklineIn30d?.prices
+            else -> sparklineIn7d?.prices
+        } ?: return emptyList()
 
-        if (index == 2) return emptyList()
+        if (rawPrices.isEmpty()) return emptyList()
 
         if (isMock) {
             return rawPrices
@@ -57,8 +61,7 @@ data class PriceData(
 
         val slice = when (index) {
             0 -> if (rawPrices.size >= 25) rawPrices.takeLast(25) else rawPrices
-            1 -> rawPrices
-            2 -> return emptyList()
+            1, 2 -> rawPrices
             else -> rawPrices
         }
 

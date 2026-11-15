@@ -102,8 +102,12 @@ object AppConstants {
  */
 object Api {
     /** Complete URL for fetching Bitcoin price data from the API proxy. */
-    const val BITCOIN_PRICE_API_URL = "https://mbw-price-api.web.app/api/bitcoinPrice?vs_currency="
+    val BITCOIN_PRICE_API_URL: String = if (BuildConfig.DEBUG) {
+        "https://mbw-price-api.web.app/api/bitcoinPriceTest?vs_currency="
+    } else {
+        "https://mbw-price-api.web.app/api/bitcoinPrice?vs_currency="
+    }
 
     @Deprecated("Renamed to BITCOIN_PRICE_API_URL", ReplaceWith("BITCOIN_PRICE_API_URL"))
-    const val COINGECKO_API_URL = BITCOIN_PRICE_API_URL
+    val COINGECKO_API_URL = BITCOIN_PRICE_API_URL
 }

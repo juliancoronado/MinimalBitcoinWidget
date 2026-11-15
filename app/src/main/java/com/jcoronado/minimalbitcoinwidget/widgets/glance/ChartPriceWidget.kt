@@ -278,8 +278,7 @@ class ChartPriceWidget : GlanceAppWidget() {
         typeface: Typeface?,
         error: Boolean
     ) {
-        val is30d = state.intervalLabelResId == R.string.interval_30d
-        val isUnavailable = is30d || state.sparklinePrices.size < 2
+        val isUnavailable = state.sparklinePrices.size < 2
 
         if (isUnavailable) {
             Column(
@@ -334,8 +333,7 @@ class ChartPriceWidget : GlanceAppWidget() {
         typeface: Typeface?,
         error: Boolean
     ) {
-        val is30d = state.intervalLabelResId == R.string.interval_30d
-        val isUnavailable = is30d || state.sparklinePrices.size < 2
+        val isUnavailable = state.sparklinePrices.size < 2
 
         if (isUnavailable) {
             Row(
@@ -392,8 +390,7 @@ class ChartPriceWidget : GlanceAppWidget() {
         typeface: Typeface?,
         error: Boolean
     ) {
-        val is30d = state.intervalLabelResId == R.string.interval_30d
-        val isUnavailable = is30d || state.sparklinePrices.size < 2
+        val isUnavailable = state.sparklinePrices.size < 2
 
         if (isUnavailable) {
             Column(
@@ -449,8 +446,7 @@ class ChartPriceWidget : GlanceAppWidget() {
         typeface: Typeface?,
         error: Boolean
     ) {
-        val is30d = state.intervalLabelResId == R.string.interval_30d
-        val isUnavailable = is30d || state.sparklinePrices.size < 2
+        val isUnavailable = state.sparklinePrices.size < 2
 
         if (isUnavailable) {
             Column(
