@@ -37,11 +37,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 import com.jcoronado.minimalbitcoinwidget.AppDatabase
 import com.jcoronado.minimalbitcoinwidget.DebugDao
 import com.jcoronado.minimalbitcoinwidget.DebugLog
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val LOG_TAG = "PriceViewModel"
 
@@ -85,17 +87,19 @@ class PriceViewModel @JvmOverloads constructor(
             val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
             val interval = TimeInterval.fromValue(selectedInterval)
 
-            _uiState.value = PriceUiState(
-                price = mockData.currentPrice,
-                percentageChange = mockData.getPercentageForInterval(selectedInterval),
-                isLoading = false,
-                selectedCurrency = mockCurrency,
-                changeIntervalLabelResId = interval.labelResId,
-                lastUpdated = 0L,
-                sparklinePrices = mockData.getSparklineForInterval(selectedInterval),
-                showSparkline = showSparkline,
-                isMockUi = true
-            )
+            _uiState.update { current ->
+                PriceUiState(
+                    price = mockData.currentPrice,
+                    percentageChange = mockData.getPercentageForInterval(selectedInterval),
+                    isLoading = current.isLoading,
+                    selectedCurrency = mockCurrency,
+                    changeIntervalLabelResId = interval.labelResId,
+                    lastUpdated = 0L,
+                    sparklinePrices = mockData.getSparklineForInterval(selectedInterval),
+                    showSparkline = showSparkline,
+                    isMockUi = true
+                )
+            }
             return
         }
 
@@ -110,21 +114,25 @@ class PriceViewModel @JvmOverloads constructor(
                 val interval = TimeInterval.fromValue(selectedInterval)
 
                 // update state immediately
-                _uiState.value = _uiState.value.copy(
-                    price = cachedData.currentPrice,
-                    percentageChange = percentage,
-                    changeIntervalLabelResId = interval.labelResId,
-                    selectedCurrency = cachedCurrency,
-                    lastUpdated = lastUpdated,
-                    sparklinePrices = cachedData.getSparklineForInterval(selectedInterval),
-                    showSparkline = showSparkline
-                )
+                _uiState.update { current ->
+                    current.copy(
+                        price = cachedData.currentPrice,
+                        percentageChange = percentage,
+                        changeIntervalLabelResId = interval.labelResId,
+                        selectedCurrency = cachedCurrency,
+                        lastUpdated = lastUpdated,
+                        errorMessage = if (lastUpdated > current.lastUpdated) null else current.errorMessage,
+                        sparklinePrices = cachedData.getSparklineForInterval(selectedInterval),
+                        showSparkline = showSparkline,
+                        isMockUi = false
+                    )
+                }
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Failed to parse initial cache $e")
-                _uiState.value = _uiState.value.copy(selectedCurrency = cachedCurrency, showSparkline = showSparkline)
+                _uiState.update { it.copy(selectedCurrency = cachedCurrency, showSparkline = showSparkline, isMockUi = false) }
             }
         } else {
-            _uiState.value = _uiState.value.copy(selectedCurrency = cachedCurrency, showSparkline = showSparkline)
+            _uiState.update { it.copy(selectedCurrency = cachedCurrency, showSparkline = showSparkline, isMockUi = false) }
         }
     }
 
@@ -246,7 +254,7 @@ class PriceViewModel @JvmOverloads constructor(
         Log.i(LOG_TAG, "Updating currency to: $newCurrency")
         logApp("Currency changed to $newCurrency")
 
-        _uiState.value = _uiState.value.copy(selectedCurrency = newCurrency)
+        _uiState.update { it.copy(selectedCurrency = newCurrency) }
         repository.updateSelectedCurrency(newCurrency)
         fetchPrice(force = true)
     }
@@ -262,9 +270,10 @@ class PriceViewModel @JvmOverloads constructor(
         if (repository.isMockUiEnabled()) {
             logApp("Mock UI enabled, bypassing fetch")
             viewModelScope.launch {
-                _uiState.value = _uiState.value.copy(isLoading = true)
-                delay(750)
+                _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+                delay(750.milliseconds)
                 loadInitialData()
+                _uiState.update { it.copy(isLoading = false) }
                 redrawWidgets()
             }
             return
@@ -276,13 +285,13 @@ class PriceViewModel @JvmOverloads constructor(
         }
 
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             val isCacheHit = !force && repository.isCacheFresh() && repository.getCachedPriceData() != null
             val currency = _uiState.value.selectedCurrency
             val resource = repository.fetchPrice(currency, force = force)
 
-            delay(750)
+            delay(750.milliseconds)
 
             when (resource) {
                 is Resource.Success -> {
@@ -298,27 +307,31 @@ class PriceViewModel @JvmOverloads constructor(
                     val interval = TimeInterval.fromValue(selectedInterval)
                     val lastUpdated = repository.getLastApiCallTimestamp()
 
-                    _uiState.value = _uiState.value.copy(
-                        price = priceData.currentPrice,
-                        percentageChange = percentage,
-                        changeIntervalLabelResId = interval.labelResId,
-                        isLoading = false,
-                        errorMessage = null,
-                        lastUpdated = lastUpdated,
-                        sparklinePrices = priceData.getSparklineForInterval(selectedInterval)
-                    )
+                    _uiState.update {
+                        it.copy(
+                            price = priceData.currentPrice,
+                            percentageChange = percentage,
+                            changeIntervalLabelResId = interval.labelResId,
+                            isLoading = false,
+                            errorMessage = null,
+                            lastUpdated = lastUpdated,
+                            sparklinePrices = priceData.getSparklineForInterval(selectedInterval)
+                        )
+                    }
                     redrawWidgets()
                 }
                 is Resource.Error -> {
                     logApp("Failed - ${resource.message}")
                     Log.e(LOG_TAG, "Network call failed: ${resource.message}")
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        errorMessage = resource.getUserFacingMessage(getApplication())
-                    )
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = resource.getUserFacingMessage(getApplication())
+                        )
+                    }
                 }
                 is Resource.Loading -> {
-                    _uiState.value = _uiState.value.copy(isLoading = true)
+                    _uiState.update { it.copy(isLoading = true) }
                 }
             }
         }
