@@ -11,6 +11,7 @@ import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.workers.PriceUpdateWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _widgetPriceSize = MutableStateFlow(getSavedWidgetPriceSize())
     private val _widgetColorStyle = MutableStateFlow(getSavedWidgetColorStyle())
     private val _widgetTheme = MutableStateFlow(getSavedWidgetTheme())
+    private val _widgetTransparentTextColor = MutableStateFlow(getSavedWidgetTransparentTextColor())
     private val _dynamicColors = MutableStateFlow(getDynamicColorsFlag())
     private val _refreshInterval = MutableStateFlow(getSavedRefreshInterval())
     private val _changePercentageInterval = MutableStateFlow(getSavedChangePercentageInterval())
@@ -38,6 +40,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val widgetPriceSize: StateFlow<WidgetPriceSize> = _widgetPriceSize.asStateFlow()
     val widgetColorStyle: StateFlow<WidgetColorStyle> = _widgetColorStyle.asStateFlow()
     val widgetTheme: StateFlow<WidgetTheme> = _widgetTheme.asStateFlow()
+    val widgetTransparentTextColor: StateFlow<WidgetTransparentTextColor> = _widgetTransparentTextColor.asStateFlow()
     val dynamicColors: StateFlow<Boolean> = _dynamicColors.asStateFlow()
     val refreshInterval: StateFlow<Int> = _refreshInterval.asStateFlow()
     val changePercentageInterval: StateFlow<Int> = _changePercentageInterval.asStateFlow()
@@ -84,6 +87,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         return WidgetTheme.fromKey(key)
     }
 
+    private fun getSavedWidgetTransparentTextColor(): WidgetTransparentTextColor {
+        val key = prefs.getString(Prefs.WIDGET_TRANSPARENT_TEXT_COLOR, WidgetTransparentTextColor.DEFAULT.key)
+        return WidgetTransparentTextColor.fromKey(key)
+    }
+
     fun setWidgetFont(newFont: WidgetFont) {
         _widgetFont.value = newFont
         prefs.edit(commit = true) { putString(Prefs.SELECTED_WIDGET_FONT, newFont.key) }
@@ -95,18 +103,21 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         newFont: WidgetFont,
         newPriceSize: WidgetPriceSize,
         newColorStyle: WidgetColorStyle,
-        newTheme: WidgetTheme
+        newTheme: WidgetTheme,
+        newTransparentTextColor: WidgetTransparentTextColor
     ) {
         _widgetFont.value = newFont
         _widgetPriceSize.value = newPriceSize
         _widgetColorStyle.value = newColorStyle
         _widgetTheme.value = newTheme
+        _widgetTransparentTextColor.value = newTransparentTextColor
 
         prefs.edit(commit = true) {
             putString(Prefs.SELECTED_WIDGET_FONT, newFont.key)
             putString(Prefs.WIDGET_PRICE_SIZE, newPriceSize.key)
             putString(Prefs.WIDGET_COLOR_STYLE, newColorStyle.key)
             putString(Prefs.WIDGET_THEME, newTheme.key)
+            putString(Prefs.WIDGET_TRANSPARENT_TEXT_COLOR, newTransparentTextColor.key)
         }
         PriceViewModel.refreshWidgetsFromCache(getApplication())
         PriceViewModel.updateWidgetPreview(getApplication())

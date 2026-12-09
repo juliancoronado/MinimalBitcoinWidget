@@ -19,6 +19,7 @@ import com.jcoronado.minimalbitcoinwidget.classes.Prefs
 import com.jcoronado.minimalbitcoinwidget.classes.PriceData
 import com.jcoronado.minimalbitcoinwidget.classes.PriceUiState
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.data.Resource
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
@@ -172,6 +173,10 @@ class PriceViewModel @JvmOverloads constructor(
             val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
             val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
             val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
+            val transparentTextColorKey = prefs.getString(
+                Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
+                WidgetTransparentTextColor.DEFAULT.key
+            ) ?: WidgetTransparentTextColor.DEFAULT.key
 
             try {
                 GlanceAppWidgetManager(getApplication()).requestPinGlanceAppWidget(
@@ -185,7 +190,8 @@ class PriceViewModel @JvmOverloads constructor(
                         fontKey = fontKey,
                         priceSizeKey = priceSizeKey,
                         colorStyleKey = colorStyleKey,
-                        themeKey = themeKey
+                        themeKey = themeKey,
+                        transparentTextColorKey = transparentTextColorKey
                     )
                 )
             } catch (e: Exception) {
@@ -223,6 +229,10 @@ class PriceViewModel @JvmOverloads constructor(
             val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
             val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
             val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
+            val transparentTextColorKey = prefs.getString(
+                Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
+                WidgetTransparentTextColor.DEFAULT.key
+            ) ?: WidgetTransparentTextColor.DEFAULT.key
 
             try {
                 GlanceAppWidgetManager(getApplication()).requestPinGlanceAppWidget(
@@ -238,6 +248,7 @@ class PriceViewModel @JvmOverloads constructor(
                         priceSizeKey = priceSizeKey,
                         colorStyleKey = colorStyleKey,
                         themeKey = themeKey,
+                        transparentTextColorKey = transparentTextColorKey,
                         sparklinePrices = currentState.sparklinePrices
                     )
                 )
@@ -359,6 +370,10 @@ class PriceViewModel @JvmOverloads constructor(
             val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
             val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
             val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
+            val transparentTextColorKey = prefs.getString(
+                Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
+                WidgetTransparentTextColor.DEFAULT.key
+            ) ?: WidgetTransparentTextColor.DEFAULT.key
 
             if (repository.isMockUiEnabled()) {
                 val mockData = repository.getMockPriceData()
@@ -375,6 +390,7 @@ class PriceViewModel @JvmOverloads constructor(
                     priceSizeKey = priceSizeKey,
                     colorStyleKey = colorStyleKey,
                     themeKey = themeKey,
+                    transparentTextColorKey = transparentTextColorKey,
                     sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
                 )
 
@@ -399,6 +415,7 @@ class PriceViewModel @JvmOverloads constructor(
                 priceSizeKey = priceSizeKey,
                 colorStyleKey = colorStyleKey,
                 themeKey = themeKey,
+                transparentTextColorKey = transparentTextColorKey,
                 sparklinePrices = priceData.getSparklineForInterval(selectedInterval)
             )
 
@@ -447,7 +464,11 @@ class PriceViewModel @JvmOverloads constructor(
                 val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
                 val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
                 val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
-                val currentFingerprint = "$fontKey:$priceSizeKey:$colorStyleKey:$themeKey"
+                val transparentTextColorKey = prefs.getString(
+                    Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
+                    WidgetTransparentTextColor.DEFAULT.key
+                ) ?: WidgetTransparentTextColor.DEFAULT.key
+                val currentFingerprint = "$fontKey:$priceSizeKey:$colorStyleKey:$themeKey:$transparentTextColorKey"
 
                 if (currentFingerprint == lastPreviewFingerprint && lastPreviewUpdateTime > 0L) {
                     Log.d(LOG_TAG, "Skipping widget preview update (styling fingerprint unchanged)")

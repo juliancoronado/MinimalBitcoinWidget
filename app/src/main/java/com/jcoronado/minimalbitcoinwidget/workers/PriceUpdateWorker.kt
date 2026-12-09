@@ -21,6 +21,7 @@ import com.jcoronado.minimalbitcoinwidget.DebugLog
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.data.Resource
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
@@ -132,6 +133,9 @@ class PriceUpdateWorker(
         val themeKey = lastValid?.themeKey
             ?: prefs.getString(Prefs.WIDGET_THEME, "system")
             ?: "system"
+        val transparentTextColorKey = lastValid?.transparentTextColorKey
+            ?: prefs.getString(Prefs.WIDGET_TRANSPARENT_TEXT_COLOR, WidgetTransparentTextColor.DEFAULT.key)
+            ?: WidgetTransparentTextColor.DEFAULT.key
 
         if (lastValid != null && lastValid.sparklinePrices.isEmpty()) {
             val repository = PriceRepository(context)
@@ -151,7 +155,8 @@ class PriceUpdateWorker(
                 fontKey = fontKey,
                 priceSizeKey = priceSizeKey,
                 colorStyleKey = colorStyleKey,
-                themeKey = themeKey
+                themeKey = themeKey,
+                transparentTextColorKey = transparentTextColorKey
             )
         )
         return Result.retry()

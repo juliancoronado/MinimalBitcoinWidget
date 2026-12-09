@@ -208,23 +208,26 @@ fun AppNavigation() {
                         val currentPriceSize by settingsViewModel.widgetPriceSize.collectAsStateWithLifecycle()
                         val currentColorStyle by settingsViewModel.widgetColorStyle.collectAsStateWithLifecycle()
                         val currentTheme by settingsViewModel.widgetTheme.collectAsStateWithLifecycle()
+                        val currentTransparentTextColor by settingsViewModel.widgetTransparentTextColor.collectAsStateWithLifecycle()
 
                         CustomizeWidgetScreen(
                             currentFont = currentWidgetFont,
                             currentPriceSize = currentPriceSize,
                             currentColorStyle = currentColorStyle,
                             currentTheme = currentTheme,
+                            currentTransparentTextColor = currentTransparentTextColor,
                             price = uiState.price,
                             percentageChange = uiState.percentageChange,
                             currency = uiState.selectedCurrency,
                             intervalLabelResId = uiState.changeIntervalLabelResId,
                             sparklinePrices = uiState.sparklinePrices,
-                            onSave = { selectedFont, selectedPriceSize, selectedColorStyle, selectedTheme ->
+                            onSave = { selectedFont, selectedPriceSize, selectedColorStyle, selectedTheme, selectedTransparentTextColor ->
                                 settingsViewModel.saveWidgetCustomization(
                                     selectedFont,
                                     selectedPriceSize,
                                     selectedColorStyle,
-                                    selectedTheme
+                                    selectedTheme,
+                                    selectedTransparentTextColor
                                 )
                                 backStack.removeLastOrNull()
                             },

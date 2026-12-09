@@ -42,10 +42,14 @@
     <string name="widget_colors">Couleurs</string>
     <string name="widget_colors_dynamic">Dynamique</string>
     <string name="widget_colors_solid">Uni</string>
+    <string name="widget_colors_transparent">Transparent</string>
     <string name="widget_theme">Thème</string>
     <string name="widget_theme_system">Système par défaut</string>
     <string name="widget_theme_light">Clair</string>
     <string name="widget_theme_dark">Sombre</string>
+    <string name="widget_text_color">Couleur du texte</string>
+    <string name="widget_text_color_light">Clair</string>
+    <string name="widget_text_color_dark">Sombre</string>
     <string name="dynamic_colors">Couleurs dynamiques</string>
     <string name="dynamic_colors_subtitle">Suivre les couleurs du thème de votre appareil</string>
     <string name="show_price_chart">Graphique de prix</string>

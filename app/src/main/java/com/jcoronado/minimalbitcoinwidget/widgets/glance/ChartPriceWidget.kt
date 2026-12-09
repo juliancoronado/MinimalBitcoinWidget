@@ -54,6 +54,7 @@ import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.ui.components.PLACEHOLDER_SPARKLINE_PRICES
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
@@ -94,6 +95,10 @@ class ChartPriceWidget : GlanceAppWidget() {
         val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
         val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
         val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
+        val transparentTextColorKey = prefs.getString(
+            Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
+            WidgetTransparentTextColor.DEFAULT.key
+        ) ?: WidgetTransparentTextColor.DEFAULT.key
         val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
         val interval = TimeInterval.fromValue(selectedInterval)
 
@@ -109,6 +114,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                     priceSizeKey = priceSizeKey,
                     colorStyleKey = colorStyleKey,
                     themeKey = themeKey,
+                    transparentTextColorKey = transparentTextColorKey,
                     sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
                 )
             }
@@ -124,6 +130,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                         priceSizeKey = priceSizeKey,
                         colorStyleKey = colorStyleKey,
                         themeKey = themeKey,
+                        transparentTextColorKey = transparentTextColorKey,
                         sparklinePrices = cachedData.getSparklineForInterval(selectedInterval)
                     )
                 } else {
@@ -136,6 +143,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                         priceSizeKey = priceSizeKey,
                         colorStyleKey = colorStyleKey,
                         themeKey = themeKey,
+                        transparentTextColorKey = transparentTextColorKey,
                         sparklinePrices = if (selectedInterval == 2) emptyList() else PLACEHOLDER_SPARKLINE_PRICES
                     )
                 }
@@ -179,10 +187,22 @@ class ChartPriceWidget : GlanceAppWidget() {
                 prefs.getString(Prefs.WIDGET_THEME, WidgetTheme.SYSTEM.key) ?: WidgetTheme.SYSTEM.key
             }
         }
+        val transparentTextColorKey = when (state) {
+            is PriceWidgetState.Available -> state.transparentTextColorKey
+            is PriceWidgetState.Error -> state.transparentTextColorKey
+            is PriceWidgetState.Loading -> {
+                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+                prefs.getString(
+                    Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
+                    WidgetTransparentTextColor.DEFAULT.key
+                ) ?: WidgetTransparentTextColor.DEFAULT.key
+            }
+        }
         val colorStyle = WidgetColorStyle.fromKey(colorStyleKey)
         val widgetTheme = WidgetTheme.fromKey(themeKey)
+        val transparentTextColor = WidgetTransparentTextColor.fromKey(transparentTextColorKey)
 
-        val colorProviders = GlanceColorScheme.colorsFor(context, colorStyle, widgetTheme)
+        val colorProviders = GlanceColorScheme.colorsFor(context, colorStyle, widgetTheme, transparentTextColor)
 
         GlanceTheme(colors = colorProviders) {
             val systemCornerRadiusDefined = LocalContext.current.resources

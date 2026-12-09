@@ -42,10 +42,14 @@
     <string name="widget_colors">Farben</string>
     <string name="widget_colors_dynamic">Dynamisch</string>
     <string name="widget_colors_solid">Einfarbig</string>
+    <string name="widget_colors_transparent">Transparent</string>
     <string name="widget_theme">Design</string>
     <string name="widget_theme_system">Systemstandard</string>
     <string name="widget_theme_light">Hell</string>
     <string name="widget_theme_dark">Dunkel</string>
+    <string name="widget_text_color">Textfarbe</string>
+    <string name="widget_text_color_light">Hell</string>
+    <string name="widget_text_color_dark">Dunkel</string>
     <string name="dynamic_colors">Dynamische Farben</string>
     <string name="dynamic_colors_subtitle">Farben vom Gerätedesign übernehmen</string>
     <string name="show_price_chart">Preisdiagramm</string>

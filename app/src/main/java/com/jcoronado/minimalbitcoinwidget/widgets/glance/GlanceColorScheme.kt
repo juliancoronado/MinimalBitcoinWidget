@@ -22,6 +22,7 @@ import androidx.glance.unit.ResourceColorProvider
 import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.ui.theme.darkScheme
 import com.jcoronado.minimalbitcoinwidget.ui.theme.lightScheme
 
@@ -48,6 +49,15 @@ object GlanceColorScheme {
     val solidLightColors = ColorProviders(light = solidLightScheme, dark = solidLightScheme)
     val solidDarkColors = ColorProviders(light = solidDarkScheme, dark = solidDarkScheme)
     val solidSystemColors = ColorProviders(light = solidLightScheme, dark = solidDarkScheme)
+
+    val transparentLightTextScheme: ColorScheme = solidDarkScheme.copy(
+        secondary = Color.White
+    )
+    val transparentDarkTextScheme: ColorScheme = solidLightScheme.copy(
+        secondary = Color.Black
+    )
+    val transparentLightTextColors = ColorProviders(light = transparentLightTextScheme, dark = transparentLightTextScheme)
+    val transparentDarkTextColors = ColorProviders(light = transparentDarkTextScheme, dark = transparentDarkTextScheme)
 
     val defaultLightColors = ColorProviders(light = lightScheme, dark = lightScheme)
     val defaultDarkColors = ColorProviders(light = darkScheme, dark = darkScheme)
@@ -120,11 +130,21 @@ object GlanceColorScheme {
     )
 
     /**
-     * Resolves the appropriate [ColorProviders] based on [WidgetColorStyle] and [WidgetTheme].
+     * Resolves the appropriate [ColorProviders] based on [WidgetColorStyle], [WidgetTheme],
+     * and [WidgetTransparentTextColor].
      */
     @Composable
-    fun colorsFor(context: Context, colorStyle: WidgetColorStyle, widgetTheme: WidgetTheme): GlanceColorProviders {
+    fun colorsFor(
+        context: Context,
+        colorStyle: WidgetColorStyle,
+        widgetTheme: WidgetTheme,
+        transparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT
+    ): GlanceColorProviders {
         return when (colorStyle) {
+            WidgetColorStyle.TRANSPARENT -> when (transparentTextColor) {
+                WidgetTransparentTextColor.LIGHT -> transparentLightTextColors
+                WidgetTransparentTextColor.DARK -> transparentDarkTextColors
+            }
             WidgetColorStyle.SOLID -> when (widgetTheme) {
                 WidgetTheme.LIGHT -> solidLightColors
                 WidgetTheme.DARK -> solidDarkColors
@@ -169,6 +189,10 @@ object GlanceColorScheme {
         widgetTheme: WidgetTheme,
         systemCornerRadiusDefined: Boolean
     ): GlanceModifier {
+        if (colorStyle == WidgetColorStyle.TRANSPARENT) {
+            return modifier.background(Color.Transparent)
+        }
+
         // On Android 12+ (API 31+) with system corner radius, use native dynamic theme backgrounds
         if (Build.VERSION.SDK_INT >= 31 && systemCornerRadiusDefined) {
             return when (colorStyle) {
@@ -183,6 +207,7 @@ object GlanceColorScheme {
                 WidgetColorStyle.DYNAMIC -> {
                     modifier.background(GlanceTheme.colors.widgetBackground)
                 }
+                WidgetColorStyle.TRANSPARENT -> modifier.background(Color.Transparent)
             }
         }
 
@@ -204,6 +229,7 @@ object GlanceColorScheme {
             WidgetColorStyle.DYNAMIC -> {
                 if (isNight) R.drawable.glance_widget_bg_dynamic_dark else R.drawable.glance_widget_bg_dynamic_light
             }
+            WidgetColorStyle.TRANSPARENT -> return modifier.background(Color.Transparent)
         }
 
         return modifier.background(ImageProvider(bgDrawable))

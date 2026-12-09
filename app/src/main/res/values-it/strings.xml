@@ -42,10 +42,14 @@
     <string name="widget_colors">Colori</string>
     <string name="widget_colors_dynamic">Dinamico</string>
     <string name="widget_colors_solid">Tinta unita</string>
+    <string name="widget_colors_transparent">Trasparente</string>
     <string name="widget_theme">Tema</string>
     <string name="widget_theme_system">Predefinito di sistema</string>
     <string name="widget_theme_light">Chiaro</string>
     <string name="widget_theme_dark">Scuro</string>
+    <string name="widget_text_color">Colore del testo</string>
+    <string name="widget_text_color_light">Chiaro</string>
+    <string name="widget_text_color_dark">Scuro</string>
     <string name="dynamic_colors">Colori dinamici</string>
     <string name="dynamic_colors_subtitle">Segui i colori del tema del tuo dispositivo</string>
     <string name="show_price_chart">Grafico del prezzo</string>

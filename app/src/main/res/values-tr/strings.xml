@@ -42,10 +42,14 @@
     <string name="widget_colors">Renkler</string>
     <string name="widget_colors_dynamic">Dinamik</string>
     <string name="widget_colors_solid">Düz</string>
+    <string name="widget_colors_transparent">Şeffaf</string>
     <string name="widget_theme">Tema</string>
     <string name="widget_theme_system">Sistem varsayılanı</string>
     <string name="widget_theme_light">Açık</string>
     <string name="widget_theme_dark">Koyu</string>
+    <string name="widget_text_color">Metin Rengi</string>
+    <string name="widget_text_color_light">Açık</string>
+    <string name="widget_text_color_dark">Koyu</string>
     <string name="dynamic_colors">Dinamik Renkler</string>
     <string name="dynamic_colors_subtitle">Cihaz temasındaki renkleri kullan</string>
     <string name="show_price_chart">Fiyat Grafiği</string>

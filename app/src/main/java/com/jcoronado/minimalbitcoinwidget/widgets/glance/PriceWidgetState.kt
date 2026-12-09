@@ -17,6 +17,7 @@ sealed class PriceWidgetState {
         val priceSizeKey: String = "default",
         val colorStyleKey: String = "dynamic",
         val themeKey: String = "system",
+        val transparentTextColorKey: String = "light",
         val sparklinePrices: List<Double> = emptyList()
     ) : PriceWidgetState()
 
@@ -27,6 +28,7 @@ sealed class PriceWidgetState {
         val fontKey: String = "app_default",
         val priceSizeKey: String = "default",
         val colorStyleKey: String = "dynamic",
-        val themeKey: String = "system"
+        val themeKey: String = "system",
+        val transparentTextColorKey: String = "light"
     ) : PriceWidgetState()
 }
