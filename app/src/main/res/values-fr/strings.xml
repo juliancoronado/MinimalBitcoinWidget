@@ -112,6 +112,12 @@
     <string name="error_update_price">Impossible de mettre à jour le prix</string>
     <string name="reset_to_default">Rétablir les valeurs par défaut</string>
 
+    <!-- Per-Widget Customization Hub -->
+    <string name="your_widgets_title">Vos widgets</string>
+    <string name="widget_name_price">Widget Prix</string>
+    <string name="widget_name_chart">Widget Graphique</string>
+    <string name="customize_widget_add_first_hint">Ajoutez un widget pour commencer</string>
+
     <string name="mail_error">Aucune application de messagerie trouvée</string>
 
     <!-- Mock UI Settings -->

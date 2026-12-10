@@ -12,6 +12,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +32,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
@@ -46,8 +48,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +77,10 @@ import com.jcoronado.minimalbitcoinwidget.classes.NavItem
 import com.jcoronado.minimalbitcoinwidget.classes.Screen
 import com.jcoronado.minimalbitcoinwidget.viewmodels.PriceViewModel
 import com.jcoronado.minimalbitcoinwidget.viewmodels.SettingsViewModel
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.PlacedWidgetInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(
     ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class
@@ -80,6 +88,8 @@ import com.jcoronado.minimalbitcoinwidget.viewmodels.SettingsViewModel
 @Composable
 fun AppNavigation() {
     val view = LocalView.current
+    val appContext = LocalContext.current.applicationContext
+    val coroutineScope = rememberCoroutineScope()
     val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
     val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
 
@@ -90,9 +100,20 @@ fun AppNavigation() {
     val uiState by priceViewModel.uiState.collectAsStateWithLifecycle()
     val developerModeEnabled by settingsViewModel.developerModeEnabled.collectAsStateWithLifecycle()
 
+    var hasPlacedGlanceWidgets by remember {
+        mutableStateOf(PriceViewModel.hasPlacedGlanceWidgets(appContext))
+    }
+    var placedWidgetsRefreshTrigger by remember { mutableIntStateOf(0) }
+
     LifecycleResumeEffect(priceViewModel) {
         priceViewModel.syncFromCache()
+        hasPlacedGlanceWidgets = PriceViewModel.hasPlacedGlanceWidgets(appContext)
+        placedWidgetsRefreshTrigger++
         onPauseOrDispose { }
+    }
+
+    LaunchedEffect(backStack.size) {
+        hasPlacedGlanceWidgets = PriceViewModel.hasPlacedGlanceWidgets(appContext)
     }
 
     val currentRoute by remember(backStack.size) {
@@ -154,8 +175,23 @@ fun AppNavigation() {
                     entry<Screen.Dashboard> {
                         MainScreen(
                             uiState = uiState,
+                            hasPlacedGlanceWidgets = hasPlacedGlanceWidgets,
                             onRefresh = { priceViewModel.fetchPrice(isManual = true) },
-                            onCustomizeWidgetClick = { backStack.add(Screen.WidgetFont) },
+                            onCustomizeWidgetClick = {
+                                coroutineScope.launch {
+                                    val placedWidgets = withContext(Dispatchers.IO) {
+                                        PriceViewModel.getPlacedGlanceWidgets(appContext)
+                                    }
+                                    hasPlacedGlanceWidgets = placedWidgets.isNotEmpty()
+                                    when (placedWidgets.size) {
+                                        0 -> Unit
+                                        1 -> backStack.add(
+                                            Screen.CustomizeWidget(appWidgetId = placedWidgets.first().appWidgetId)
+                                        )
+                                        else -> backStack.add(Screen.CustomizeWidgetsHub)
+                                    }
+                                }
+                            },
                             onAddMinimalWidgetClick = { priceViewModel.requestPinMinimalWidget() },
                             onAddChartWidgetClick = { priceViewModel.requestPinChartWidget() }
                         )
@@ -203,38 +239,113 @@ fun AppNavigation() {
                                 settingsViewModel.setDeveloperModeEnabled(enabled)
                             })
                     }
-                    entry<Screen.WidgetFont> {
-                        val currentWidgetFont by settingsViewModel.widgetFont.collectAsStateWithLifecycle()
-                        val currentPriceSize by settingsViewModel.widgetPriceSize.collectAsStateWithLifecycle()
-                        val currentColorStyle by settingsViewModel.widgetColorStyle.collectAsStateWithLifecycle()
-                        val currentTheme by settingsViewModel.widgetTheme.collectAsStateWithLifecycle()
-                        val currentTransparentTextColor by settingsViewModel.widgetTransparentTextColor.collectAsStateWithLifecycle()
+                    entry<Screen.CustomizeWidgetsHub> {
+                        var placedWidgets by remember { mutableStateOf<List<PlacedWidgetInfo>>(emptyList()) }
+                        var isLoaded by remember { mutableStateOf(false) }
 
-                        CustomizeWidgetScreen(
-                            currentFont = currentWidgetFont,
-                            currentPriceSize = currentPriceSize,
-                            currentColorStyle = currentColorStyle,
-                            currentTheme = currentTheme,
-                            currentTransparentTextColor = currentTransparentTextColor,
-                            price = uiState.price,
-                            percentageChange = uiState.percentageChange,
-                            currency = uiState.selectedCurrency,
-                            intervalLabelResId = uiState.changeIntervalLabelResId,
-                            sparklinePrices = uiState.sparklinePrices,
-                            onSave = { selectedFont, selectedPriceSize, selectedColorStyle, selectedTheme, selectedTransparentTextColor ->
-                                settingsViewModel.saveWidgetCustomization(
-                                    selectedFont,
-                                    selectedPriceSize,
-                                    selectedColorStyle,
-                                    selectedTheme,
-                                    selectedTransparentTextColor
-                                )
-                                backStack.removeLastOrNull()
-                            },
-                            onBack = {
-                                backStack.removeLastOrNull()
+                        LaunchedEffect(placedWidgetsRefreshTrigger, currentRoute) {
+                            if (currentRoute == Screen.CustomizeWidgetsHub) {
+                                val loaded = withContext(Dispatchers.IO) {
+                                    PriceViewModel.getPlacedGlanceWidgets(appContext)
+                                }
+                                hasPlacedGlanceWidgets = loaded.isNotEmpty()
+                                if (loaded.isEmpty()) {
+                                    backStack.removeLastOrNull()
+                                    return@LaunchedEffect
+                                }
+                                placedWidgets = loaded
+                                isLoaded = true
                             }
-                        )
+                        }
+
+                        if (!isLoaded) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                LoadingIndicator()
+                            }
+                        } else {
+                            CustomizeWidgetsHubScreen(
+                                placedWidgets = placedWidgets,
+                                price = uiState.price,
+                                percentageChange = uiState.percentageChange,
+                                currency = uiState.selectedCurrency,
+                                intervalLabelResId = uiState.changeIntervalLabelResId,
+                                sparklinePrices = uiState.sparklinePrices,
+                                onWidgetClick = { appWidgetId ->
+                                    backStack.add(Screen.CustomizeWidget(appWidgetId = appWidgetId))
+                                },
+                                onBack = {
+                                    backStack.removeLastOrNull()
+                                }
+                            )
+                        }
+                    }
+                    entry<Screen.CustomizeWidget> { route ->
+                        val targetAppWidgetId = route.appWidgetId
+                        var widgetInfo by remember(targetAppWidgetId) { mutableStateOf<PlacedWidgetInfo?>(null) }
+                        var isLoaded by remember(targetAppWidgetId) { mutableStateOf(false) }
+                        var isSaving by remember(targetAppWidgetId) { mutableStateOf(false) }
+
+                        LaunchedEffect(targetAppWidgetId) {
+                            val loaded = withContext(Dispatchers.IO) {
+                                PriceViewModel.getWidgetInstanceInfo(appContext, targetAppWidgetId)
+                            }
+                            if (loaded == null) {
+                                backStack.removeLastOrNull()
+                                return@LaunchedEffect
+                            }
+                            widgetInfo = loaded
+                            isLoaded = true
+                        }
+
+                        val info = widgetInfo
+                        if (!isLoaded || info == null) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                LoadingIndicator()
+                            }
+                        } else {
+                            CustomizeWidgetScreen(
+                                widgetType = info.widgetType,
+                                placedSize = info.placedSize,
+                                currentFont = info.style.font,
+                                currentPriceSize = info.style.priceSize,
+                                currentColorStyle = info.style.colorStyle,
+                                currentTheme = info.style.theme,
+                                currentTransparentTextColor = info.style.transparentTextColor,
+                                price = uiState.price,
+                                percentageChange = uiState.percentageChange,
+                                currency = uiState.selectedCurrency,
+                                intervalLabelResId = uiState.changeIntervalLabelResId,
+                                sparklinePrices = uiState.sparklinePrices,
+                                saveEnabled = !isSaving,
+                                onSave = { selectedStyle ->
+                                    if (isSaving) return@CustomizeWidgetScreen
+                                    isSaving = true
+                                    coroutineScope.launch {
+                                        withContext(Dispatchers.IO) {
+                                            PriceViewModel.updateGlanceWidgetStyle(
+                                                context = appContext,
+                                                appWidgetId = targetAppWidgetId,
+                                                style = selectedStyle
+                                            )
+                                        }
+                                        backStack.removeLastOrNull()
+                                    }
+                                },
+                                onBack = {
+                                    backStack.removeLastOrNull()
+                                }
+                            )
+                        }
                     }
                     entry<Screen.DeveloperOptions> {
                         val mockUiEnabled by settingsViewModel.debugMockUiEnabled.collectAsStateWithLifecycle()

@@ -44,7 +44,7 @@
     <string name="widget_colors_solid">Düz</string>
     <string name="widget_colors_transparent">Şeffaf</string>
     <string name="widget_theme">Tema</string>
-    <string name="widget_theme_system">Sistem varsayılanı</string>
+    <string name="widget_theme_system">Sistem Varsayılanı</string>
     <string name="widget_theme_light">Açık</string>
     <string name="widget_theme_dark">Koyu</string>
     <string name="widget_text_color">Metin Rengi</string>
@@ -111,6 +111,12 @@
     <string name="error_network">Ağ bağlantısı hatası</string>
     <string name="error_update_price">Fiyat güncellenemedi</string>
     <string name="reset_to_default">Varsayılana sıfırla</string>
+
+    <!-- Per-Widget Customization Hub -->
+    <string name="your_widgets_title">Widget\'larınız</string>
+    <string name="widget_name_price">Fiyat Widget\'ı</string>
+    <string name="widget_name_chart">Grafik Widget\'ı</string>
+    <string name="customize_widget_add_first_hint">Başlamak için bir widget ekleyin</string>
 
     <string name="mail_error">E-posta uygulaması bulunamadı</string>
 
