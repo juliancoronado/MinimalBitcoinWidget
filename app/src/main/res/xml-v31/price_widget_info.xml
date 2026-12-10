@@ -15,5 +15,7 @@
     android:minResizeHeight="40dp"
 
     android:widgetCategory="home_screen"
+    android:configure="com.jcoronado.minimalbitcoinwidget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
 
     />

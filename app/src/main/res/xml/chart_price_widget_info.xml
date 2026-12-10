@@ -7,4 +7,6 @@
     android:resizeMode="horizontal|vertical"
     android:minResizeWidth="140dp"
     android:minResizeHeight="120dp"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:configure="com.jcoronado.minimalbitcoinwidget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable" />
