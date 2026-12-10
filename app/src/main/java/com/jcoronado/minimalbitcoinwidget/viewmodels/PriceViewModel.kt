@@ -7,31 +7,38 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import android.widget.RemoteViews
+import androidx.core.content.edit
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.preference.PreferenceManager
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
 import com.jcoronado.minimalbitcoinwidget.classes.PriceData
 import com.jcoronado.minimalbitcoinwidget.classes.PriceUiState
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.data.Resource
+import com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
 import com.jcoronado.minimalbitcoinwidget.utils.TimeInterval
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.PlacedWidgetInfo
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidget
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetReceiver
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetStateDefinition
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidget
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidgetReceiver
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 import com.jcoronado.minimalbitcoinwidget.widgets.legacy.getCurrencyInfo
 import com.jcoronado.minimalbitcoinwidget.widgets.legacy.setWidgetViews
+import com.jcoronado.minimalbitcoinwidget.workers.PriceUpdateWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -40,6 +47,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 import com.jcoronado.minimalbitcoinwidget.AppDatabase
 import com.jcoronado.minimalbitcoinwidget.DebugDao
@@ -163,20 +172,11 @@ class PriceViewModel @JvmOverloads constructor(
             currentState = PriceUiState(
                 isLoading = false,
                 changeIntervalLabelResId = currentState.changeIntervalLabelResId,
-                percentageChange = if (currentState.percentageChange == 0.0) 2.03 else currentState.percentageChange,
-                price = if (currentState.price == 0.0) 52849.10 else currentState.price,
+                percentageChange = if (currentState.percentageChange == 0.0) AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE else currentState.percentageChange,
+                price = if (currentState.price == 0.0) AppConstants.PREVIEW_PLACEHOLDER_PRICE else currentState.price,
                 errorMessage = null,
                 selectedCurrency = currentState.selectedCurrency
             )
-
-            val fontKey = prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-            val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
-            val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
-            val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
-            val transparentTextColorKey = prefs.getString(
-                Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
-                WidgetTransparentTextColor.DEFAULT.key
-            ) ?: WidgetTransparentTextColor.DEFAULT.key
 
             try {
                 GlanceAppWidgetManager(getApplication()).requestPinGlanceAppWidget(
@@ -186,12 +186,7 @@ class PriceViewModel @JvmOverloads constructor(
                         price = currentState.price,
                         changePercentage = currentState.percentageChange,
                         intervalLabelResId = currentState.changeIntervalLabelResId,
-                        currency = currentState.selectedCurrency,
-                        fontKey = fontKey,
-                        priceSizeKey = priceSizeKey,
-                        colorStyleKey = colorStyleKey,
-                        themeKey = themeKey,
-                        transparentTextColorKey = transparentTextColorKey
+                        currency = currentState.selectedCurrency
                     )
                 )
             } catch (e: Exception) {
@@ -218,21 +213,12 @@ class PriceViewModel @JvmOverloads constructor(
             currentState = PriceUiState(
                 isLoading = false,
                 changeIntervalLabelResId = currentState.changeIntervalLabelResId,
-                percentageChange = if (currentState.percentageChange == 0.0) 2.03 else currentState.percentageChange,
-                price = if (currentState.price == 0.0) 52849.10 else currentState.price,
+                percentageChange = if (currentState.percentageChange == 0.0) AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE else currentState.percentageChange,
+                price = if (currentState.price == 0.0) AppConstants.PREVIEW_PLACEHOLDER_PRICE else currentState.price,
                 errorMessage = null,
                 selectedCurrency = currentState.selectedCurrency,
                 sparklinePrices = if (currentState.changeIntervalLabelResId == com.jcoronado.minimalbitcoinwidget.R.string.interval_30d) emptyList() else if (currentState.sparklinePrices.isNotEmpty()) currentState.sparklinePrices else com.jcoronado.minimalbitcoinwidget.ui.components.PLACEHOLDER_SPARKLINE_PRICES
             )
-
-            val fontKey = prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-            val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
-            val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
-            val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
-            val transparentTextColorKey = prefs.getString(
-                Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
-                WidgetTransparentTextColor.DEFAULT.key
-            ) ?: WidgetTransparentTextColor.DEFAULT.key
 
             try {
                 GlanceAppWidgetManager(getApplication()).requestPinGlanceAppWidget(
@@ -244,11 +230,6 @@ class PriceViewModel @JvmOverloads constructor(
                         changePercentage = currentState.percentageChange,
                         intervalLabelResId = currentState.changeIntervalLabelResId,
                         currency = currentState.selectedCurrency,
-                        fontKey = fontKey,
-                        priceSizeKey = priceSizeKey,
-                        colorStyleKey = colorStyleKey,
-                        themeKey = themeKey,
-                        transparentTextColorKey = transparentTextColorKey,
                         sparklinePrices = currentState.sparklinePrices
                     )
                 )
@@ -358,43 +339,79 @@ class PriceViewModel @JvmOverloads constructor(
 
     companion object {
         const val LEGACY_WIDGET_WRAPPER_CLASS = "com.jcoronado.minimalbitcoinwidget.PriceWidget"
+        private val migrationMutex = Mutex()
 
         /**
-         * Re-reads the cached price data and updates all widget instances (Glance and Legacy).
-         * This suspend function allows callers to await full widget dispatch before finishing background tasks.
+         * One-time migration for users upgrading from v3.6/v3.7 who saved global widget styling
+         * in SharedPreferences. Copies any legacy styling onto currently placed Glance widgets
+         * once, then clears those legacy keys so all newly placed widgets start at [WidgetStyleConfig.APP_DEFAULT].
+         */
+        suspend fun migrateLegacyWidgetStyleIfNeeded(context: Context) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            if (prefs.getBoolean(Prefs.MIGRATED_PER_WIDGET_STYLE_V1, false)) return
+
+            migrationMutex.withLock {
+                if (prefs.getBoolean(Prefs.MIGRATED_PER_WIDGET_STYLE_V1, false)) return
+
+                val hasLegacyPrefs = prefs.contains(Prefs.SELECTED_WIDGET_FONT) ||
+                    prefs.contains(Prefs.WIDGET_PRICE_SIZE) ||
+                    prefs.contains(Prefs.WIDGET_COLOR_STYLE) ||
+                    prefs.contains(Prefs.WIDGET_THEME) ||
+                    prefs.contains(Prefs.WIDGET_TRANSPARENT_TEXT_COLOR)
+
+                if (hasLegacyPrefs) {
+                    val legacyStyle = WidgetStyleConfig.fromSharedPreferences(prefs)
+                    if (legacyStyle != WidgetStyleConfig.APP_DEFAULT) {
+                        val manager = GlanceAppWidgetManager(context)
+                        val allIds = manager.getGlanceIds(PriceWidget::class.java) +
+                            manager.getGlanceIds(ChartPriceWidget::class.java)
+                        for (glanceId in allIds) {
+                            updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
+                                if (currentState.styleConfig() == WidgetStyleConfig.APP_DEFAULT) {
+                                    currentState.withStyle(legacyStyle)
+                                } else {
+                                    currentState
+                                }
+                            }
+                        }
+                    }
+                }
+
+                prefs.edit(commit = true) {
+                    remove(Prefs.SELECTED_WIDGET_FONT)
+                    remove(Prefs.WIDGET_PRICE_SIZE)
+                    remove(Prefs.WIDGET_COLOR_STYLE)
+                    remove(Prefs.WIDGET_THEME)
+                    remove(Prefs.WIDGET_TRANSPARENT_TEXT_COLOR)
+                    putBoolean(Prefs.MIGRATED_PER_WIDGET_STYLE_V1, true)
+                }
+            }
+        }
+
+        /**
+         * Re-reads the cached price data and updates all widget instances (Glance and Legacy),
+         * preserving each Glance widget's own per-instance styling.
          */
         suspend fun refreshWidgetsFromCacheSuspend(context: Context) {
+            migrateLegacyWidgetStyleIfNeeded(context)
+
             val repository = PriceRepository(context)
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val fontKey = prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-            val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
-            val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
-            val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
-            val transparentTextColorKey = prefs.getString(
-                Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
-                WidgetTransparentTextColor.DEFAULT.key
-            ) ?: WidgetTransparentTextColor.DEFAULT.key
+            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+            val interval = TimeInterval.fromValue(selectedInterval)
 
             if (repository.isMockUiEnabled()) {
                 val mockData = repository.getMockPriceData()
                 val mockCurrency = repository.getMockCurrency()
-                val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-                val interval = TimeInterval.fromValue(selectedInterval)
 
-                val glanceState = PriceWidgetState.Available(
+                updateGlanceWidgetsPriceData(
+                    context = context,
                     price = mockData.currentPrice,
                     changePercentage = mockData.getPercentageForInterval(selectedInterval),
                     intervalLabelResId = interval.labelResId,
                     currency = mockCurrency,
-                    fontKey = fontKey,
-                    priceSizeKey = priceSizeKey,
-                    colorStyleKey = colorStyleKey,
-                    themeKey = themeKey,
-                    transparentTextColorKey = transparentTextColorKey,
                     sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
                 )
-
-                updateGlanceWidgets(context, glanceState)
                 updateLegacyWidgets(context, mockData, mockCurrency)
                 return
             }
@@ -402,24 +419,14 @@ class PriceViewModel @JvmOverloads constructor(
             val priceData = repository.getCachedPriceData() ?: return
             val currencyCode = repository.getSelectedCurrency()
 
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            val percentage = priceData.getPercentageForInterval(selectedInterval)
-            val interval = TimeInterval.fromValue(selectedInterval)
-
-            val glanceState = PriceWidgetState.Available(
+            updateGlanceWidgetsPriceData(
+                context = context,
                 price = priceData.currentPrice,
-                changePercentage = percentage,
+                changePercentage = priceData.getPercentageForInterval(selectedInterval),
                 intervalLabelResId = interval.labelResId,
                 currency = currencyCode,
-                fontKey = fontKey,
-                priceSizeKey = priceSizeKey,
-                colorStyleKey = colorStyleKey,
-                themeKey = themeKey,
-                transparentTextColorKey = transparentTextColorKey,
                 sparklinePrices = priceData.getSparklineForInterval(selectedInterval)
             )
-
-            updateGlanceWidgets(context, glanceState)
             updateLegacyWidgets(context, priceData)
         }
 
@@ -433,15 +440,13 @@ class PriceViewModel @JvmOverloads constructor(
         }
 
         private var lastPreviewUpdateTime = 0L
-        private var lastPreviewFingerprint: String? = null
         private const val PREVIEW_UPDATE_COOLDOWN_MS = 60 * 60 * 1000L // 1 hour cooldown to respect Android's ~2 calls/hour rate limit
 
         /**
          * Generates and publishes the Glance widget preview for the system widget picker
          * on Android 15+ (API 35+).
-         * Strictly updates only when valid price data is present, strictly throttled to 1 hour
-         * and skips when styling fingerprint has not changed, ensuring the OS rate limit
-         * (~2 calls/hour) is never exceeded.
+         * Strictly updates only when valid price data is present and throttled to 1 hour,
+         * ensuring the OS rate limit (~2 calls/hour) is never exceeded.
          */
         fun updateWidgetPreview(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
@@ -459,24 +464,7 @@ class PriceViewModel @JvmOverloads constructor(
                     return
                 }
 
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                val fontKey = prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-                val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
-                val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
-                val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
-                val transparentTextColorKey = prefs.getString(
-                    Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
-                    WidgetTransparentTextColor.DEFAULT.key
-                ) ?: WidgetTransparentTextColor.DEFAULT.key
-                val currentFingerprint = "$fontKey:$priceSizeKey:$colorStyleKey:$themeKey:$transparentTextColorKey"
-
-                if (currentFingerprint == lastPreviewFingerprint && lastPreviewUpdateTime > 0L) {
-                    Log.d(LOG_TAG, "Skipping widget preview update (styling fingerprint unchanged)")
-                    return
-                }
-
                 lastPreviewUpdateTime = now
-                lastPreviewFingerprint = currentFingerprint
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val manager = GlanceAppWidgetManager(context)
@@ -491,28 +479,255 @@ class PriceViewModel @JvmOverloads constructor(
         }
 
         /**
-         * Updates all Glance widgets with the given state.
+         * Updates price data across all Glance widget instances while preserving each widget's
+         * individual styling.
          */
-        suspend fun updateGlanceWidgets(context: Context, state: PriceWidgetState) {
+        suspend fun updateGlanceWidgetsPriceData(
+            context: Context,
+            price: Double,
+            changePercentage: Double,
+            intervalLabelResId: Int,
+            currency: String,
+            sparklinePrices: List<Double>
+        ) {
             val manager = GlanceAppWidgetManager(context)
 
-            // PriceWidget
             val priceGlanceIds = manager.getGlanceIds(PriceWidget::class.java)
             priceGlanceIds.forEach { glanceId ->
-                updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) {
-                    state
+                updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
+                    val style = currentState.styleConfig()
+                    PriceWidgetState.Available(
+                        price = price,
+                        changePercentage = changePercentage,
+                        intervalLabelResId = intervalLabelResId,
+                        currency = currency,
+                        fontKey = style.fontKey,
+                        priceSizeKey = style.priceSizeKey,
+                        colorStyleKey = style.colorStyleKey,
+                        themeKey = style.themeKey,
+                        transparentTextColorKey = style.transparentTextColorKey,
+                        sparklinePrices = sparklinePrices
+                    )
                 }
             }
             PriceWidget().updateAll(context)
 
-            // Chart Widget
             val chartGlanceIds = manager.getGlanceIds(ChartPriceWidget::class.java)
             chartGlanceIds.forEach { glanceId ->
-                updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) {
-                    state
+                updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
+                    val style = currentState.styleConfig()
+                    PriceWidgetState.Available(
+                        price = price,
+                        changePercentage = changePercentage,
+                        intervalLabelResId = intervalLabelResId,
+                        currency = currency,
+                        fontKey = style.fontKey,
+                        priceSizeKey = style.priceSizeKey,
+                        colorStyleKey = style.colorStyleKey,
+                        themeKey = style.themeKey,
+                        transparentTextColorKey = style.transparentTextColorKey,
+                        sparklinePrices = sparklinePrices
+                    )
                 }
             }
             ChartPriceWidget().updateAll(context)
+        }
+
+        /**
+         * Synchronously checks whether at least one Glance widget ([PriceWidget] or [ChartPriceWidget])
+         * is currently placed on the home screen without touching DataStore.
+         */
+        fun hasPlacedGlanceWidgets(context: Context): Boolean {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val priceIds = appWidgetManager.getAppWidgetIds(
+                ComponentName(context, PriceWidgetReceiver::class.java)
+            )
+            if (priceIds.isNotEmpty()) return true
+            val chartIds = appWidgetManager.getAppWidgetIds(
+                ComponentName(context, ChartPriceWidgetReceiver::class.java)
+            )
+            return chartIds.isNotEmpty()
+        }
+
+        /**
+         * Resolves whether an [appWidgetId] belongs to [PriceWidget] or [ChartPriceWidget].
+         */
+        fun resolveWidgetType(context: Context, appWidgetId: Int): PreviewWidgetType? {
+            if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return null
+            val providerClassName = AppWidgetManager.getInstance(context)
+                .getAppWidgetInfo(appWidgetId)
+                ?.provider
+                ?.className ?: return null
+
+            return when (providerClassName) {
+                ChartPriceWidgetReceiver::class.java.name -> PreviewWidgetType.CHART
+                PriceWidgetReceiver::class.java.name -> PreviewWidgetType.PRICE
+                else -> null
+            }
+        }
+
+        /**
+         * Reads the current snapshot (type, style, and placed size) for a single placed Glance widget instance.
+         */
+        suspend fun getWidgetInstanceInfo(context: Context, appWidgetId: Int): PlacedWidgetInfo? {
+            migrateLegacyWidgetStyleIfNeeded(context)
+            val widgetType = resolveWidgetType(context, appWidgetId) ?: return null
+            val manager = GlanceAppWidgetManager(context)
+            val glanceId = try {
+                manager.getGlanceIdBy(appWidgetId)
+            } catch (e: Exception) {
+                Log.w(LOG_TAG, "Unable to resolve GlanceId for appWidgetId=$appWidgetId", e)
+                return null
+            }
+
+            val state = try {
+                getAppWidgetState(context, PriceWidgetStateDefinition, glanceId)
+            } catch (e: Exception) {
+                Log.w(LOG_TAG, "Unable to read widget state for appWidgetId=$appWidgetId", e)
+                PriceWidgetState.Loading()
+            }
+
+            val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
+            val placedSize = WidgetPreviewSizeUtils.extractPlacedSize(options)
+
+            return PlacedWidgetInfo(
+                appWidgetId = appWidgetId,
+                widgetType = widgetType,
+                style = state.styleConfig(),
+                placedSize = placedSize
+            )
+        }
+
+        /**
+         * Lists all currently placed Glance widgets (both PriceWidget and ChartPriceWidget),
+         * ordered stably by appWidgetId.
+         */
+        suspend fun getPlacedGlanceWidgets(context: Context): List<PlacedWidgetInfo> {
+            migrateLegacyWidgetStyleIfNeeded(context)
+            val manager = GlanceAppWidgetManager(context)
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+
+            val results = mutableListOf<PlacedWidgetInfo>()
+
+            val priceIds = manager.getGlanceIds(PriceWidget::class.java)
+            for (glanceId in priceIds) {
+                try {
+                    val appWidgetId = manager.getAppWidgetId(glanceId)
+                    val state = getAppWidgetState(context, PriceWidgetStateDefinition, glanceId)
+                    val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                    results += PlacedWidgetInfo(
+                        appWidgetId = appWidgetId,
+                        widgetType = PreviewWidgetType.PRICE,
+                        style = state.styleConfig(),
+                        placedSize = WidgetPreviewSizeUtils.extractPlacedSize(options)
+                    )
+                } catch (e: Exception) {
+                    Log.w(LOG_TAG, "Skipping unreadable PriceWidget glanceId=$glanceId", e)
+                }
+            }
+
+            val chartIds = manager.getGlanceIds(ChartPriceWidget::class.java)
+            for (glanceId in chartIds) {
+                try {
+                    val appWidgetId = manager.getAppWidgetId(glanceId)
+                    val state = getAppWidgetState(context, PriceWidgetStateDefinition, glanceId)
+                    val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                    results += PlacedWidgetInfo(
+                        appWidgetId = appWidgetId,
+                        widgetType = PreviewWidgetType.CHART,
+                        style = state.styleConfig(),
+                        placedSize = WidgetPreviewSizeUtils.extractPlacedSize(options)
+                    )
+                } catch (e: Exception) {
+                    Log.w(LOG_TAG, "Skipping unreadable ChartPriceWidget glanceId=$glanceId", e)
+                }
+            }
+
+            return results.sortedBy { it.appWidgetId }
+        }
+
+        /**
+         * Persists styling for a single Glance widget instance and repaints only that widget.
+         */
+        suspend fun updateGlanceWidgetStyle(
+            context: Context,
+            appWidgetId: Int,
+            style: WidgetStyleConfig
+        ): Boolean {
+            val widgetType = resolveWidgetType(context, appWidgetId) ?: return false
+            val manager = GlanceAppWidgetManager(context)
+            val glanceId = try {
+                manager.getGlanceIdBy(appWidgetId)
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Unable to resolve GlanceId for appWidgetId=$appWidgetId", e)
+                return false
+            }
+
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val repository = PriceRepository(context)
+            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+            val interval = TimeInterval.fromValue(selectedInterval)
+
+            var needsPriceFetch = false
+
+            updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
+                when (currentState) {
+                    is PriceWidgetState.Loading -> {
+                        when {
+                            repository.isMockUiEnabled() -> {
+                                val mockData = repository.getMockPriceData()
+                                PriceWidgetState.Available(
+                                    price = mockData.currentPrice,
+                                    changePercentage = mockData.getPercentageForInterval(selectedInterval),
+                                    intervalLabelResId = interval.labelResId,
+                                    currency = repository.getMockCurrency(),
+                                    fontKey = style.fontKey,
+                                    priceSizeKey = style.priceSizeKey,
+                                    colorStyleKey = style.colorStyleKey,
+                                    themeKey = style.themeKey,
+                                    transparentTextColorKey = style.transparentTextColorKey,
+                                    sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
+                                )
+                            }
+                            else -> {
+                                val cachedData = repository.getCachedPriceData()
+                                if (cachedData != null) {
+                                    PriceWidgetState.Available(
+                                        price = cachedData.currentPrice,
+                                        changePercentage = cachedData.getPercentageForInterval(selectedInterval),
+                                        intervalLabelResId = interval.labelResId,
+                                        currency = repository.getSelectedCurrency(),
+                                        fontKey = style.fontKey,
+                                        priceSizeKey = style.priceSizeKey,
+                                        colorStyleKey = style.colorStyleKey,
+                                        themeKey = style.themeKey,
+                                        transparentTextColorKey = style.transparentTextColorKey,
+                                        sparklinePrices = cachedData.getSparklineForInterval(selectedInterval)
+                                    )
+                                } else {
+                                    needsPriceFetch = true
+                                    currentState.withStyle(style)
+                                }
+                            }
+                        }
+                    }
+                    is PriceWidgetState.Available,
+                    is PriceWidgetState.Error -> currentState.withStyle(style)
+                }
+            }
+
+            when (widgetType) {
+                PreviewWidgetType.PRICE -> PriceWidget().update(context, glanceId)
+                PreviewWidgetType.CHART -> ChartPriceWidget().update(context, glanceId)
+            }
+
+            if (needsPriceFetch) {
+                PriceUpdateWorker.enqueue(context)
+                WorkManager.getInstance(context)
+                    .enqueue(OneTimeWorkRequestBuilder<PriceUpdateWorker>().build())
+            }
+
+            return true
         }
 
         /**

@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.Build
 import android.graphics.Typeface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -19,12 +18,12 @@ import androidx.glance.LocalContext
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -38,7 +37,6 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.preview.ExperimentalGlancePreviewApi
 import androidx.glance.preview.Preview
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.preference.PreferenceManager
@@ -46,11 +44,7 @@ import com.jcoronado.minimalbitcoinwidget.MainActivity
 import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
 import com.jcoronado.minimalbitcoinwidget.utils.TimeInterval
@@ -66,18 +60,19 @@ class PriceWidget : GlanceAppWidget() {
         }
     }
 
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        super.onDelete(context, glanceId)
+        try {
+            val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+            PriceWidgetStateDefinition.evictForAppWidgetId(appWidgetId)
+        } catch (_: Exception) {
+            // Ignore if glanceId is no longer mapped
+        }
+    }
+
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val repository = PriceRepository(context)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-
-        val fontKey = prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-        val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
-        val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
-        val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
-        val transparentTextColorKey = prefs.getString(
-            Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
-            WidgetTransparentTextColor.DEFAULT.key
-        ) ?: WidgetTransparentTextColor.DEFAULT.key
         val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
         val interval = TimeInterval.fromValue(selectedInterval)
 
@@ -88,12 +83,7 @@ class PriceWidget : GlanceAppWidget() {
                     price = mockData.currentPrice,
                     changePercentage = mockData.getPercentageForInterval(selectedInterval),
                     intervalLabelResId = interval.labelResId,
-                    currency = repository.getMockCurrency(),
-                    fontKey = fontKey,
-                    priceSizeKey = priceSizeKey,
-                    colorStyleKey = colorStyleKey,
-                    themeKey = themeKey,
-                    transparentTextColorKey = transparentTextColorKey
+                    currency = repository.getMockCurrency()
                 )
             }
             else -> {
@@ -103,24 +93,14 @@ class PriceWidget : GlanceAppWidget() {
                         price = cachedData.currentPrice,
                         changePercentage = cachedData.getPercentageForInterval(selectedInterval),
                         intervalLabelResId = interval.labelResId,
-                        currency = repository.getSelectedCurrency(),
-                        fontKey = fontKey,
-                        priceSizeKey = priceSizeKey,
-                        colorStyleKey = colorStyleKey,
-                        themeKey = themeKey,
-                        transparentTextColorKey = transparentTextColorKey
+                        currency = repository.getSelectedCurrency()
                     )
                 } else {
                     PriceWidgetState.Available(
-                        price = 52849.10,
-                        changePercentage = 2.45,
+                        price = AppConstants.PREVIEW_PLACEHOLDER_PRICE,
+                        changePercentage = AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
                         intervalLabelResId = interval.labelResId,
-                        currency = repository.getSelectedCurrency(),
-                        fontKey = fontKey,
-                        priceSizeKey = priceSizeKey,
-                        colorStyleKey = colorStyleKey,
-                        themeKey = themeKey,
-                        transparentTextColorKey = transparentTextColorKey
+                        currency = repository.getSelectedCurrency()
                     )
                 }
             }
@@ -136,47 +116,13 @@ class PriceWidget : GlanceAppWidget() {
     @Composable
     private fun WidgetContent(state: PriceWidgetState) {
         val context = LocalContext.current
-        val fontKey = when (state) {
-            is PriceWidgetState.Available -> state.fontKey
-            is PriceWidgetState.Error -> state.fontKey
-            is PriceWidgetState.Loading -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-            }
-        }
-        val widgetFont = WidgetFont.fromKey(fontKey)
+        val style = state.styleConfig()
+        val widgetFont = style.font
         val typeface = WidgetBitmapUtils.getTypeface(context, widgetFont)
 
-        val colorStyleKey = when (state) {
-            is PriceWidgetState.Available -> state.colorStyleKey
-            is PriceWidgetState.Error -> state.colorStyleKey
-            is PriceWidgetState.Loading -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                prefs.getString(Prefs.WIDGET_COLOR_STYLE, WidgetColorStyle.DYNAMIC.key) ?: WidgetColorStyle.DYNAMIC.key
-            }
-        }
-        val themeKey = when (state) {
-            is PriceWidgetState.Available -> state.themeKey
-            is PriceWidgetState.Error -> state.themeKey
-            is PriceWidgetState.Loading -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                prefs.getString(Prefs.WIDGET_THEME, WidgetTheme.SYSTEM.key) ?: WidgetTheme.SYSTEM.key
-            }
-        }
-        val transparentTextColorKey = when (state) {
-            is PriceWidgetState.Available -> state.transparentTextColorKey
-            is PriceWidgetState.Error -> state.transparentTextColorKey
-            is PriceWidgetState.Loading -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                prefs.getString(
-                    Prefs.WIDGET_TRANSPARENT_TEXT_COLOR,
-                    WidgetTransparentTextColor.DEFAULT.key
-                ) ?: WidgetTransparentTextColor.DEFAULT.key
-            }
-        }
-        val colorStyle = WidgetColorStyle.fromKey(colorStyleKey)
-        val widgetTheme = WidgetTheme.fromKey(themeKey)
-        val transparentTextColor = WidgetTransparentTextColor.fromKey(transparentTextColorKey)
+        val colorStyle = style.colorStyle
+        val widgetTheme = style.theme
+        val transparentTextColor = style.transparentTextColor
 
         val colorProviders = GlanceColorScheme.colorsFor(context, colorStyle, widgetTheme, transparentTextColor)
 

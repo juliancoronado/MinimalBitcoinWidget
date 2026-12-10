@@ -5,7 +5,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.appwidget.updateAll
 import androidx.preference.PreferenceManager
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -20,14 +21,13 @@ import com.jcoronado.minimalbitcoinwidget.AppDatabase
 import com.jcoronado.minimalbitcoinwidget.DebugLog
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.data.Resource
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
 import com.jcoronado.minimalbitcoinwidget.viewmodels.PriceViewModel
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidget
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetStateDefinition
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,78 +87,49 @@ class PriceUpdateWorker(
     }
 
     private suspend fun handleError(userMessage: String): Result {
+        PriceViewModel.migrateLegacyWidgetStyleIfNeeded(context)
         val manager = GlanceAppWidgetManager(context)
-        val glanceIds = manager.getGlanceIds(PriceWidget::class.java)
+        val priceIds = manager.getGlanceIds(PriceWidget::class.java)
         val chartIds = manager.getGlanceIds(ChartPriceWidget::class.java)
-        var lastValid: PriceWidgetState.Available? = null
-
-        for (id in chartIds) {
-            val currentState: PriceWidgetState = ChartPriceWidget().getAppWidgetState(context, id)
-            val candidate = when (currentState) {
-                is PriceWidgetState.Available -> currentState
-                is PriceWidgetState.Error -> currentState.lastValidState
-                else -> null
-            }
-            if (candidate != null) {
-                lastValid = candidate
-                break
-            }
-        }
-
-        if (lastValid == null) {
-            for (id in glanceIds) {
-                val currentState: PriceWidgetState = PriceWidget().getAppWidgetState(context, id)
-                val candidate = when (currentState) {
-                    is PriceWidgetState.Available -> currentState
-                    is PriceWidgetState.Error -> currentState.lastValidState
-                    else -> null
-                }
-                if (candidate != null) {
-                    lastValid = candidate
-                    break
-                }
-            }
-        }
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val fontKey = lastValid?.fontKey
-            ?: prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key)
-            ?: WidgetFont.DEFAULT.key
-        val priceSizeKey = lastValid?.priceSizeKey
-            ?: prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default")
-            ?: "default"
-        val colorStyleKey = lastValid?.colorStyleKey
-            ?: prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic")
-            ?: "dynamic"
-        val themeKey = lastValid?.themeKey
-            ?: prefs.getString(Prefs.WIDGET_THEME, "system")
-            ?: "system"
-        val transparentTextColorKey = lastValid?.transparentTextColorKey
-            ?: prefs.getString(Prefs.WIDGET_TRANSPARENT_TEXT_COLOR, WidgetTransparentTextColor.DEFAULT.key)
-            ?: WidgetTransparentTextColor.DEFAULT.key
+        val repository = PriceRepository(context)
+        val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+        val cachedSparkline = repository.getCachedPriceData()?.getSparklineForInterval(selectedInterval).orEmpty()
 
-        if (lastValid != null && lastValid.sparklinePrices.isEmpty()) {
-            val repository = PriceRepository(context)
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            val cachedSparkline = repository.getCachedPriceData()?.getSparklineForInterval(selectedInterval).orEmpty()
-            if (cachedSparkline.isNotEmpty()) {
-                lastValid = lastValid.copy(sparklinePrices = cachedSparkline)
+        val allIds = priceIds + chartIds
+        for (glanceId in allIds) {
+            updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
+                val style = currentState.styleConfig()
+                var lastValid = when (currentState) {
+                    is PriceWidgetState.Available -> currentState
+                    is PriceWidgetState.Error -> currentState.lastValidState
+                    is PriceWidgetState.Loading -> null
+                }
+
+                if (lastValid != null && lastValid.sparklinePrices.isEmpty() && cachedSparkline.isNotEmpty()) {
+                    lastValid = lastValid.copy(sparklinePrices = cachedSparkline)
+                }
+
+                PriceWidgetState.Error(
+                    message = userMessage,
+                    lastValidState = lastValid,
+                    fontKey = style.fontKey,
+                    priceSizeKey = style.priceSizeKey,
+                    colorStyleKey = style.colorStyleKey,
+                    themeKey = style.themeKey,
+                    transparentTextColorKey = style.transparentTextColorKey
+                )
             }
         }
 
-        // update glance widgets to error state
-        PriceViewModel.updateGlanceWidgets(
-            context,
-            PriceWidgetState.Error(
-                message = userMessage,
-                lastValidState = lastValid,
-                fontKey = fontKey,
-                priceSizeKey = priceSizeKey,
-                colorStyleKey = colorStyleKey,
-                themeKey = themeKey,
-                transparentTextColorKey = transparentTextColorKey
-            )
-        )
+        if (priceIds.isNotEmpty()) {
+            PriceWidget().updateAll(context)
+        }
+        if (chartIds.isNotEmpty()) {
+            ChartPriceWidget().updateAll(context)
+        }
+
         return Result.retry()
     }
 

@@ -21,11 +21,13 @@ object Prefs {
     const val REFRESH_INTERVAL = "refresh_interval"
     const val SELECTED_CHANGE_PERCENTAGE = "selected_change_percentage"
     const val SHOW_SPARKLINE = "show_sparkline"
+    /** Legacy global widget style keys kept for one-time migration into per-widget DataStore. */
     const val SELECTED_WIDGET_FONT = "selected_widget_font"
     const val WIDGET_PRICE_SIZE = "widget_price_size"
     const val WIDGET_COLOR_STYLE = "widget_color_style"
     const val WIDGET_THEME = "widget_theme"
     const val WIDGET_TRANSPARENT_TEXT_COLOR = "widget_transparent_text_color"
+    const val MIGRATED_PER_WIDGET_STYLE_V1 = "migrated_per_widget_style_v1"
     const val DEVELOPER_MODE_ENABLED = "developer_mode_enabled"
     /** Key for storing the app version code to detect updates. */
     const val LAST_VERSION_CODE = "last_version_code"
@@ -79,6 +81,8 @@ object AppConstants {
     const val WORKER_CACHE_DURATION_MINUTES = 15L
     /** Duration in milliseconds for which the background widget worker considers cached price data valid. */
     val WORKER_CACHE_DURATION_MILLIS = TimeUnit.MINUTES.toMillis(WORKER_CACHE_DURATION_MINUTES)
+    const val PREVIEW_PLACEHOLDER_PRICE = 52849.10
+    const val PREVIEW_PLACEHOLDER_PERCENT_CHANGE = 2.03
     const val DEBUG_MOCK_PRICE_DEFAULT = "52849.10"
     const val DEBUG_MOCK_PERCENT_CHANGE_DEFAULT = "2.03"
     const val DEBUG_MOCK_CURRENCY_DEFAULT = "EUR"

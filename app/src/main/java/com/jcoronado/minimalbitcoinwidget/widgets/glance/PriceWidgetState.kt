@@ -1,11 +1,68 @@
 package com.jcoronado.minimalbitcoinwidget.widgets.glance
 
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import kotlinx.serialization.Serializable
 
 @Serializable
 sealed class PriceWidgetState {
+    abstract val fontKey: String
+    abstract val priceSizeKey: String
+    abstract val colorStyleKey: String
+    abstract val themeKey: String
+    abstract val transparentTextColorKey: String
+
+    fun styleConfig(): WidgetStyleConfig = WidgetStyleConfig(
+        fontKey = fontKey,
+        priceSizeKey = priceSizeKey,
+        colorStyleKey = colorStyleKey,
+        themeKey = themeKey,
+        transparentTextColorKey = transparentTextColorKey
+    )
+
+    fun withStyle(style: WidgetStyleConfig): PriceWidgetState = when (this) {
+        is Loading -> copy(
+            fontKey = style.fontKey,
+            priceSizeKey = style.priceSizeKey,
+            colorStyleKey = style.colorStyleKey,
+            themeKey = style.themeKey,
+            transparentTextColorKey = style.transparentTextColorKey
+        )
+        is Available -> copy(
+            fontKey = style.fontKey,
+            priceSizeKey = style.priceSizeKey,
+            colorStyleKey = style.colorStyleKey,
+            themeKey = style.themeKey,
+            transparentTextColorKey = style.transparentTextColorKey
+        )
+        is Error -> copy(
+            lastValidState = lastValidState?.copy(
+                fontKey = style.fontKey,
+                priceSizeKey = style.priceSizeKey,
+                colorStyleKey = style.colorStyleKey,
+                themeKey = style.themeKey,
+                transparentTextColorKey = style.transparentTextColorKey
+            ),
+            fontKey = style.fontKey,
+            priceSizeKey = style.priceSizeKey,
+            colorStyleKey = style.colorStyleKey,
+            themeKey = style.themeKey,
+            transparentTextColorKey = style.transparentTextColorKey
+        )
+    }
+
     @Serializable
-    data object Loading : PriceWidgetState()
+    data class Loading(
+        override val fontKey: String = WidgetFont.DEFAULT.key,
+        override val priceSizeKey: String = WidgetPriceSize.DEFAULT.key,
+        override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
+        override val themeKey: String = WidgetTheme.DEFAULT.key,
+        override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
+    ) : PriceWidgetState()
 
     @Serializable
     data class Available(
@@ -13,11 +70,11 @@ sealed class PriceWidgetState {
         val changePercentage: Double,
         val intervalLabelResId: Int,
         val currency: String,
-        val fontKey: String = "app_default",
-        val priceSizeKey: String = "default",
-        val colorStyleKey: String = "dynamic",
-        val themeKey: String = "system",
-        val transparentTextColorKey: String = "light",
+        override val fontKey: String = WidgetFont.DEFAULT.key,
+        override val priceSizeKey: String = WidgetPriceSize.DEFAULT.key,
+        override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
+        override val themeKey: String = WidgetTheme.DEFAULT.key,
+        override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
         val sparklinePrices: List<Double> = emptyList()
     ) : PriceWidgetState()
 
@@ -25,10 +82,10 @@ sealed class PriceWidgetState {
     data class Error(
         val message: String,
         val lastValidState: Available? = null,
-        val fontKey: String = "app_default",
-        val priceSizeKey: String = "default",
-        val colorStyleKey: String = "dynamic",
-        val themeKey: String = "system",
-        val transparentTextColorKey: String = "light"
+        override val fontKey: String = WidgetFont.DEFAULT.key,
+        override val priceSizeKey: String = WidgetPriceSize.DEFAULT.key,
+        override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
+        override val themeKey: String = WidgetTheme.DEFAULT.key,
+        override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
     ) : PriceWidgetState()
 }
