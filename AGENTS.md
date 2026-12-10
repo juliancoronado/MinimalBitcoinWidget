@@ -24,6 +24,7 @@ The project consists of a single `:app` module. The main source code is under `a
 Key directories and files:
 
 - **`MainActivity.kt`**: The main entry point for the companion Compose app.
+- **`WidgetConfigActivity.kt`**: Android AppWidget configuration activity (`APPWIDGET_CONFIGURE`) for per-instance Glance widget customization via launcher reconfigure (API 28+) or initial placement (API 30).
 - **`data/`**: Data layer containing `PriceRepository.kt` for centralizing API requests (OkHttp/Gson), caching, and mock UI data logic, and `Resource.kt` for standardized API result state management (`Success`, `Error`, `Loading`).
 - **`screens/` & `ui/`**: Jetpack Compose UI screens, theming, and reusable components.
 - **`viewmodels/`**: ViewModels (e.g., `PriceViewModel`) that handle business logic, UI state, and bridge the data to the widgets.
@@ -44,6 +45,7 @@ Key directories and files:
 ### 2. Widget Development
 
 - Prefer **Jetpack Glance** for building and updating widget UI. Maintain existing legacy XML for backwards compatibility.
+- **Per-Widget Styling**: Glance widget states are stored per `GlanceId` via `PriceWidgetStateDefinition` (`DataStoreFactory` per `fileKey`, evicted in `onDelete`). Every new widget starts at `WidgetStyleConfig.APP_DEFAULT` (App Default font, Default price size, Dynamic colors, System Default theme), and each widget independently preserves its own 5 `WidgetStyleConfig` keys across price refreshes and errors (with a one-time migration from legacy v3.6/v3.7 global `SharedPreferences` keys via `MIGRATED_PER_WIDGET_STYLE_V1`).
 - Ensure state updates (like new price data or errors) are propagated to both Glance and legacy widgets where necessary. Widget states are often managed through `PriceViewModel` helper functions.
 
 ### 3. Background Processing & Networking
