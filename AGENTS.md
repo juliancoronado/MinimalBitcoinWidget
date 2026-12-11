@@ -4,7 +4,7 @@ This file provides context, architectural guidelines, and conventions for AI ass
 
 ## Overview
 
-**Minimal Bitcoin Widget** is an Android application that provides homescreen widgets to display the current price of Bitcoin. It includes a companion app for configuration and relies heavily on Modern Android Development (MAD) practices.
+**Minimal Bitcoin Widget** is an Android application that provides home screen widgets to display the current price of Bitcoin. It includes a companion app for configuration and relies heavily on Modern Android Development (MAD) practices.
 
 ## Tech Stack
 
