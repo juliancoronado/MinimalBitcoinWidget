@@ -103,6 +103,7 @@ fun AppNavigation() {
     var hasPlacedGlanceWidgets by remember {
         mutableStateOf(PriceViewModel.hasPlacedGlanceWidgets(appContext))
     }
+    var cachedPlacedWidgets by remember { mutableStateOf<List<PlacedWidgetInfo>>(emptyList()) }
     var placedWidgetsRefreshTrigger by remember { mutableIntStateOf(0) }
 
     LifecycleResumeEffect(priceViewModel) {
@@ -182,6 +183,7 @@ fun AppNavigation() {
                                     val placedWidgets = withContext(Dispatchers.IO) {
                                         PriceViewModel.getPlacedGlanceWidgets(appContext)
                                     }
+                                    cachedPlacedWidgets = placedWidgets
                                     hasPlacedGlanceWidgets = placedWidgets.isNotEmpty()
                                     when (placedWidgets.size) {
                                         0 -> Unit
@@ -240,25 +242,24 @@ fun AppNavigation() {
                             })
                     }
                     entry<Screen.CustomizeWidgetsHub> {
-                        var placedWidgets by remember { mutableStateOf<List<PlacedWidgetInfo>>(emptyList()) }
-                        var isLoaded by remember { mutableStateOf(false) }
+                        var isLoaded by remember { mutableStateOf(cachedPlacedWidgets.isNotEmpty()) }
 
                         LaunchedEffect(placedWidgetsRefreshTrigger, currentRoute) {
                             if (currentRoute == Screen.CustomizeWidgetsHub) {
                                 val loaded = withContext(Dispatchers.IO) {
                                     PriceViewModel.getPlacedGlanceWidgets(appContext)
                                 }
+                                cachedPlacedWidgets = loaded
                                 hasPlacedGlanceWidgets = loaded.isNotEmpty()
                                 if (loaded.isEmpty()) {
                                     backStack.removeLastOrNull()
                                     return@LaunchedEffect
                                 }
-                                placedWidgets = loaded
                                 isLoaded = true
                             }
                         }
 
-                        if (!isLoaded) {
+                        if (!isLoaded && cachedPlacedWidgets.isEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -269,7 +270,7 @@ fun AppNavigation() {
                             }
                         } else {
                             CustomizeWidgetsHubScreen(
-                                placedWidgets = placedWidgets,
+                                placedWidgets = cachedPlacedWidgets,
                                 price = uiState.price,
                                 percentageChange = uiState.percentageChange,
                                 currency = uiState.selectedCurrency,
@@ -286,11 +287,15 @@ fun AppNavigation() {
                     }
                     entry<Screen.CustomizeWidget> { route ->
                         val targetAppWidgetId = route.appWidgetId
-                        var widgetInfo by remember(targetAppWidgetId) { mutableStateOf<PlacedWidgetInfo?>(null) }
-                        var isLoaded by remember(targetAppWidgetId) { mutableStateOf(false) }
+                        val initialWidgetInfo = remember(targetAppWidgetId) {
+                            cachedPlacedWidgets.firstOrNull { it.appWidgetId == targetAppWidgetId }
+                        }
+                        var widgetInfo by remember(targetAppWidgetId) { mutableStateOf(initialWidgetInfo) }
+                        var isLoaded by remember(targetAppWidgetId) { mutableStateOf(initialWidgetInfo != null) }
                         var isSaving by remember(targetAppWidgetId) { mutableStateOf(false) }
 
                         LaunchedEffect(targetAppWidgetId) {
+                            if (widgetInfo != null) return@LaunchedEffect
                             val loaded = withContext(Dispatchers.IO) {
                                 PriceViewModel.getWidgetInstanceInfo(appContext, targetAppWidgetId)
                             }
@@ -337,6 +342,13 @@ fun AppNavigation() {
                                                 appWidgetId = targetAppWidgetId,
                                                 style = selectedStyle
                                             )
+                                        }
+                                        cachedPlacedWidgets = cachedPlacedWidgets.map { item ->
+                                            if (item.appWidgetId == targetAppWidgetId) {
+                                                item.copy(style = selectedStyle)
+                                            } else {
+                                                item
+                                            }
                                         }
                                         backStack.removeLastOrNull()
                                     }
