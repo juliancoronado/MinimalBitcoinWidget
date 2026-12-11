@@ -74,19 +74,21 @@ object WidgetPreviewSizeUtils {
                 DpSize(width, height)
             }
             PreviewWidgetType.CHART -> {
-                val isWide = placedSize.width >= 240.dp
-                val isTall = placedSize.height >= 120.dp
+                val wideBp = WidgetLayoutSpec.chartWideBreakpoint
+                val tallBp = WidgetLayoutSpec.chartTallBreakpoint
+                val isWide = placedSize.width >= wideBp
+                val isTall = placedSize.height >= tallBp
 
-                val width = if (isWide && safeMaxWidth >= 240.dp) {
-                    placedSize.width.coerceIn(240.dp, safeMaxWidth)
+                val width = if (isWide && safeMaxWidth >= wideBp) {
+                    placedSize.width.coerceIn(wideBp, safeMaxWidth)
                 } else {
-                    placedSize.width.coerceIn(140.dp, safeMaxWidth.coerceAtMost(236.dp))
+                    placedSize.width.coerceIn(140.dp, safeMaxWidth.coerceAtMost(wideBp - 4.dp))
                 }
 
-                val height = if (isTall && safeMaxHeight >= 120.dp) {
-                    placedSize.height.coerceIn(120.dp, safeMaxHeight)
+                val height = if (isTall && safeMaxHeight >= tallBp) {
+                    placedSize.height.coerceIn(tallBp, safeMaxHeight)
                 } else {
-                    placedSize.height.coerceIn(68.dp, safeMaxHeight.coerceAtMost(116.dp))
+                    placedSize.height.coerceIn(68.dp, safeMaxHeight.coerceAtMost(tallBp - 4.dp))
                 }
 
                 DpSize(width, height)

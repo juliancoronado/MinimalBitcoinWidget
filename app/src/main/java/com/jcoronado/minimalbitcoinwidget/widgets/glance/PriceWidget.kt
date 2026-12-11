@@ -148,7 +148,10 @@ class PriceWidget : GlanceAppWidget() {
 
             Box(modifier = backgroundModifier) {
                 Column(
-                    modifier = GlanceModifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)
+                    modifier = GlanceModifier.fillMaxSize().padding(
+                        horizontal = WidgetLayoutSpec.priceHorizontalPadding,
+                        vertical = WidgetLayoutSpec.priceVerticalPadding
+                    )
                         .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -271,9 +274,9 @@ class PriceWidget : GlanceAppWidget() {
                 provider = ImageProvider(R.drawable.rounded_currency_bitcoin_24),
                 contentDescription = context.getString(R.string.bitcoin_icon_description),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.secondary),
-                modifier = GlanceModifier.size(14.dp)
+                modifier = GlanceModifier.size(WidgetLayoutSpec.headerIconSize)
             )
-            Spacer(modifier = GlanceModifier.width(2.dp))
+            Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.headerIconSpacing))
             if (typeface != null) {
                 val headerBitmap = WidgetBitmapUtils.createTextBitmap(
                     context = context,
@@ -327,7 +330,7 @@ class PriceWidget : GlanceAppWidget() {
                         contentDescription = priceData.symbol,
                         colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface)
                     )
-                    Spacer(modifier = GlanceModifier.width(2.dp))
+                    Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.priceSymbolSpacing))
                     Image(
                         provider = ImageProvider(priceBitmap),
                         contentDescription = priceData.price,
@@ -341,7 +344,7 @@ class PriceWidget : GlanceAppWidget() {
                             fontSize = symbolFontSize.sp
                         )
                     )
-                    Spacer(modifier = GlanceModifier.width(2.dp))
+                    Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.priceSymbolSpacing))
                     Text(
                         text = priceData.price,
                         style = TextStyle(
@@ -369,7 +372,7 @@ class PriceWidget : GlanceAppWidget() {
                         contentDescription = priceData.price,
                         colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface)
                     )
-                    Spacer(modifier = GlanceModifier.width(2.dp))
+                    Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.priceSymbolSpacing))
                     Image(
                         provider = ImageProvider(symbolBitmap),
                         contentDescription = priceData.symbol,
@@ -383,7 +386,7 @@ class PriceWidget : GlanceAppWidget() {
                             fontSize = priceFontSize.sp
                         )
                     )
-                    Spacer(modifier = GlanceModifier.width(2.dp))
+                    Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.priceSymbolSpacing))
                     Text(
                         text = priceData.symbol,
                         style = TextStyle(
@@ -431,9 +434,10 @@ class PriceWidget : GlanceAppWidget() {
                 provider = ImageProvider(iconRes),
                 contentDescription = iconDesc,
                 colorFilter = ColorFilter.tint(color),
-                modifier = GlanceModifier.size(16.dp).padding(top = 2.dp)
+                modifier = GlanceModifier.size(WidgetLayoutSpec.priceChangeIconSize)
+                    .padding(top = WidgetLayoutSpec.priceChangeIconTopPadding)
             )
-            Spacer(modifier = GlanceModifier.width(4.dp))
+            Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.priceChangeIconSpacing))
             if (typeface != null) {
                 val changeBitmap = WidgetBitmapUtils.createTextBitmap(
                     context = context,
