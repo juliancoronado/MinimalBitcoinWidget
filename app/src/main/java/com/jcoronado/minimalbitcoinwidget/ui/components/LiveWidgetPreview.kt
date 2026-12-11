@@ -1,0 +1,908 @@
+package com.jcoronado.minimalbitcoinwidget.ui.components
+
+import android.annotation.SuppressLint
+import android.graphics.Color as AndroidColor
+import android.os.Build
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.jcoronado.minimalbitcoinwidget.R
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
+import com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType
+import com.jcoronado.minimalbitcoinwidget.ui.theme.darkScheme
+import com.jcoronado.minimalbitcoinwidget.ui.theme.lightScheme
+import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartBitmapRenderer
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartFillStyle
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartLayoutMode
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.GlanceColorScheme
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetBitmapUtils
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetLayoutSpec
+
+private const val COLOR_ANIMATION_MS = 250
+
+private data class PreviewWidgetPalette(
+    val widgetBackground: Color,
+    val onSurface: Color,
+    val secondary: Color,
+    val primary: Color,
+    val error: Color,
+    val primaryContainer: Color,
+    val onPrimaryContainer: Color,
+    val errorContainer: Color,
+    val onErrorContainer: Color,
+    val surfaceVariant: Color,
+    val onSurfaceVariant: Color
+)
+
+/**
+ * Native Jetpack Compose live preview mirroring [com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidget]
+ * and [com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidget] with Material 3 Expressive motion:
+ * - Price size changes spring spatially via [MaterialTheme.motionScheme.defaultSpatialSpec]
+ * - Font changes morph text-only with a subtle spatial settle while background, icons, and chart stay anchored
+ * - Color and theme changes morph directly via [animateColorAsState] in lockstep with the wallpaper backdrop
+ */
+@Composable
+internal fun LiveWidgetPreview(
+    widgetType: PreviewWidgetType,
+    previewSize: DpSize,
+    widgetShape: Shape,
+    selectedFont: WidgetFont,
+    selectedPriceSize: WidgetPriceSize,
+    selectedColorStyle: WidgetColorStyle,
+    selectedTheme: WidgetTheme,
+    selectedTransparentTextColor: WidgetTransparentTextColor,
+    price: Double,
+    percentageChange: Double,
+    currency: String,
+    @StringRes intervalLabelResId: Int,
+    sparklinePrices: List<Double>,
+    modifier: Modifier = Modifier
+) {
+    val targetPalette = resolvePreviewPalette(
+        colorStyle = selectedColorStyle,
+        widgetTheme = selectedTheme,
+        transparentTextColor = selectedTransparentTextColor
+    )
+    val palette = animatePreviewPalette(targetPalette)
+    val effectiveSparkline = remember(intervalLabelResId, sparklinePrices) {
+        if (intervalLabelResId == R.string.interval_30d) {
+            emptyList()
+        } else {
+            sparklinePrices.ifEmpty { PLACEHOLDER_SPARKLINE_PRICES }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clip(widgetShape)
+            .background(palette.widgetBackground)
+    ) {
+        when (widgetType) {
+            PreviewWidgetType.PRICE -> {
+                PriceWidgetLiveContent(
+                    price = price,
+                    changePercentage = percentageChange,
+                    currency = currency,
+                    intervalLabelResId = intervalLabelResId,
+                    font = selectedFont,
+                    priceSize = selectedPriceSize,
+                    palette = palette
+                )
+            }
+            PreviewWidgetType.CHART -> {
+                ChartWidgetLiveContent(
+                    size = previewSize,
+                    price = price,
+                    changePercentage = percentageChange,
+                    currency = currency,
+                    intervalLabelResId = intervalLabelResId,
+                    sparklinePrices = effectiveSparkline,
+                    font = selectedFont,
+                    priceSize = selectedPriceSize,
+                    palette = palette
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun resolvePreviewPalette(
+    colorStyle: WidgetColorStyle,
+    widgetTheme: WidgetTheme,
+    transparentTextColor: WidgetTransparentTextColor
+): PreviewWidgetPalette {
+    val isSystemDark = isSystemInDarkTheme()
+    val isDarkTheme = when (widgetTheme) {
+        WidgetTheme.LIGHT -> false
+        WidgetTheme.DARK -> true
+        WidgetTheme.SYSTEM -> isSystemDark
+    }
+
+    return when (colorStyle) {
+        WidgetColorStyle.TRANSPARENT -> {
+            val scheme = when (transparentTextColor) {
+                WidgetTransparentTextColor.LIGHT -> GlanceColorScheme.transparentLightTextScheme
+                WidgetTransparentTextColor.DARK -> GlanceColorScheme.transparentDarkTextScheme
+            }
+            PreviewWidgetPalette(
+                widgetBackground = Color.Transparent,
+                onSurface = scheme.onSurface,
+                secondary = scheme.secondary,
+                primary = scheme.primary,
+                error = scheme.error,
+                primaryContainer = scheme.primaryContainer,
+                onPrimaryContainer = scheme.onPrimaryContainer,
+                errorContainer = scheme.errorContainer,
+                onErrorContainer = scheme.onErrorContainer,
+                surfaceVariant = scheme.surfaceVariant,
+                onSurfaceVariant = scheme.onSurfaceVariant
+            )
+        }
+        WidgetColorStyle.SOLID -> {
+            val scheme = if (isDarkTheme) GlanceColorScheme.solidDarkScheme else GlanceColorScheme.solidLightScheme
+            PreviewWidgetPalette(
+                widgetBackground = if (isDarkTheme) Color.Black else Color.White,
+                onSurface = scheme.onSurface,
+                secondary = scheme.secondary,
+                primary = scheme.primary,
+                error = scheme.error,
+                primaryContainer = scheme.primaryContainer,
+                onPrimaryContainer = scheme.onPrimaryContainer,
+                errorContainer = scheme.errorContainer,
+                onErrorContainer = scheme.onErrorContainer,
+                surfaceVariant = scheme.surfaceVariant,
+                onSurfaceVariant = scheme.onSurfaceVariant
+            )
+        }
+        WidgetColorStyle.DYNAMIC -> {
+            if (Build.VERSION.SDK_INT >= 31) {
+                if (isDarkTheme) {
+                    PreviewWidgetPalette(
+                        widgetBackground = colorResource(R.color.widget_dynamic_dark_widget_background),
+                        onSurface = colorResource(R.color.widget_dynamic_dark_on_surface),
+                        secondary = colorResource(R.color.widget_dynamic_dark_secondary),
+                        primary = colorResource(R.color.widget_dynamic_dark_primary),
+                        error = colorResource(R.color.widget_dynamic_dark_error),
+                        primaryContainer = colorResource(R.color.widget_dynamic_dark_primary_container),
+                        onPrimaryContainer = colorResource(R.color.widget_dynamic_dark_on_primary_container),
+                        errorContainer = colorResource(R.color.widget_dynamic_dark_error_container),
+                        onErrorContainer = colorResource(R.color.widget_dynamic_dark_on_error_container),
+                        surfaceVariant = colorResource(R.color.widget_dynamic_dark_surface_variant),
+                        onSurfaceVariant = colorResource(R.color.widget_dynamic_dark_on_surface_variant)
+                    )
+                } else {
+                    PreviewWidgetPalette(
+                        widgetBackground = colorResource(R.color.widget_dynamic_light_widget_background),
+                        onSurface = colorResource(R.color.widget_dynamic_light_on_surface),
+                        secondary = colorResource(R.color.widget_dynamic_light_secondary),
+                        primary = colorResource(R.color.widget_dynamic_light_primary),
+                        error = colorResource(R.color.widget_dynamic_light_error),
+                        primaryContainer = colorResource(R.color.widget_dynamic_light_primary_container),
+                        onPrimaryContainer = colorResource(R.color.widget_dynamic_light_on_primary_container),
+                        errorContainer = colorResource(R.color.widget_dynamic_light_error_container),
+                        onErrorContainer = colorResource(R.color.widget_dynamic_light_on_error_container),
+                        surfaceVariant = colorResource(R.color.widget_dynamic_light_surface_variant),
+                        onSurfaceVariant = colorResource(R.color.widget_dynamic_light_on_surface_variant)
+                    )
+                }
+            } else {
+                val scheme = if (isDarkTheme) darkScheme else lightScheme
+                PreviewWidgetPalette(
+                    widgetBackground = colorResource(
+                        if (isDarkTheme) R.color.widget_dynamic_dark_widget_background
+                        else R.color.widget_dynamic_light_widget_background
+                    ),
+                    onSurface = scheme.onSurface,
+                    secondary = scheme.secondary,
+                    primary = scheme.primary,
+                    error = scheme.error,
+                    primaryContainer = scheme.primaryContainer,
+                    onPrimaryContainer = scheme.onPrimaryContainer,
+                    errorContainer = scheme.errorContainer,
+                    onErrorContainer = scheme.onErrorContainer,
+                    surfaceVariant = scheme.surfaceVariant,
+                    onSurfaceVariant = scheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun animatePreviewPalette(target: PreviewWidgetPalette): PreviewWidgetPalette {
+    val spec = tween<Color>(durationMillis = COLOR_ANIMATION_MS)
+    val widgetBackground by animateColorAsState(target.widgetBackground, spec, label = "widgetBg")
+    val onSurface by animateColorAsState(target.onSurface, spec, label = "widgetOnSurface")
+    val secondary by animateColorAsState(target.secondary, spec, label = "widgetSecondary")
+    val primary by animateColorAsState(target.primary, spec, label = "widgetPrimary")
+    val error by animateColorAsState(target.error, spec, label = "widgetError")
+    val primaryContainer by animateColorAsState(target.primaryContainer, spec, label = "widgetPrimaryContainer")
+    val onPrimaryContainer by animateColorAsState(target.onPrimaryContainer, spec, label = "widgetOnPrimaryContainer")
+    val errorContainer by animateColorAsState(target.errorContainer, spec, label = "widgetErrorContainer")
+    val onErrorContainer by animateColorAsState(target.onErrorContainer, spec, label = "widgetOnErrorContainer")
+    val surfaceVariant by animateColorAsState(target.surfaceVariant, spec, label = "widgetSurfaceVariant")
+    val onSurfaceVariant by animateColorAsState(target.onSurfaceVariant, spec, label = "widgetOnSurfaceVariant")
+
+    return PreviewWidgetPalette(
+        widgetBackground = widgetBackground,
+        onSurface = onSurface,
+        secondary = secondary,
+        primary = primary,
+        error = error,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        errorContainer = errorContainer,
+        onErrorContainer = onErrorContainer,
+        surfaceVariant = surfaceVariant,
+        onSurfaceVariant = onSurfaceVariant
+    )
+}
+
+@Composable
+private fun PriceWidgetLiveContent(
+    price: Double,
+    changePercentage: Double,
+    currency: String,
+    @StringRes intervalLabelResId: Int,
+    font: WidgetFont,
+    priceSize: WidgetPriceSize,
+    palette: PreviewWidgetPalette
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                horizontal = WidgetLayoutSpec.priceHorizontalPadding,
+                vertical = WidgetLayoutSpec.priceVerticalPadding
+            ),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        PreviewHeader(
+            currency = currency,
+            intervalLabelResId = intervalLabelResId,
+            font = font,
+            color = palette.secondary
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        PreviewPriceValue(
+            price = price,
+            currency = currency,
+            font = font,
+            priceSize = priceSize,
+            layoutScaleFactor = 1.0f,
+            color = palette.onSurface
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        PreviewSimplePriceChange(
+            changePercentage = changePercentage,
+            font = font,
+            palette = palette
+        )
+    }
+}
+
+@Composable
+private fun ChartWidgetLiveContent(
+    size: DpSize,
+    price: Double,
+    changePercentage: Double,
+    currency: String,
+    @StringRes intervalLabelResId: Int,
+    sparklinePrices: List<Double>,
+    font: WidgetFont,
+    priceSize: WidgetPriceSize,
+    palette: PreviewWidgetPalette
+) {
+    val isUnavailable = intervalLabelResId == R.string.interval_30d || sparklinePrices.size < 2
+    val width = size.width
+    val height = size.height
+
+    when (WidgetLayoutSpec.resolveChartLayoutMode(width, height)) {
+        ChartLayoutMode.LARGE -> {
+            if (isUnavailable) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = WidgetLayoutSpec.Large.unavailableHorizontalPadding,
+                            vertical = WidgetLayoutSpec.Large.unavailableVerticalPadding
+                        ),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                        Spacer(modifier = Modifier.weight(1f))
+                        PreviewPillPriceChange(changePercentage, font, palette)
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    PreviewPriceValue(
+                        price,
+                        currency,
+                        font,
+                        priceSize,
+                        WidgetLayoutSpec.Large.unavailablePriceScaleFactor,
+                        palette.onSurface
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = WidgetLayoutSpec.Large.headerHorizontalPadding,
+                                end = WidgetLayoutSpec.Large.headerHorizontalPadding,
+                                top = WidgetLayoutSpec.Large.headerTopPadding
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                            Spacer(modifier = Modifier.weight(1f))
+                            PreviewPillPriceChange(changePercentage, font, palette)
+                        }
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.Large.metricGap))
+                        PreviewPriceValue(
+                            price,
+                            currency,
+                            font,
+                            priceSize,
+                            WidgetLayoutSpec.Large.priceScaleFactor,
+                            palette.onSurface
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(WidgetLayoutSpec.Large.metricGap))
+                    PreviewSparklineImage(
+                        prices = sparklinePrices,
+                        isPositive = changePercentage >= 0,
+                        widthDp = width,
+                        heightDp = (height - WidgetLayoutSpec.Large.chartReservedHeaderHeight)
+                            .coerceAtLeast(WidgetLayoutSpec.Large.chartMinHeight),
+                        strokeWidthDp = WidgetLayoutSpec.Large.strokeWidthDp,
+                        palette = palette,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
+            }
+        }
+        ChartLayoutMode.MEDIUM -> {
+            if (isUnavailable) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = WidgetLayoutSpec.Medium.unavailableHorizontalPadding,
+                            vertical = WidgetLayoutSpec.Medium.unavailableVerticalPadding
+                        ),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                    Spacer(modifier = Modifier.height(WidgetLayoutSpec.Medium.unavailableGap))
+                    PreviewPriceValue(
+                        price,
+                        currency,
+                        font,
+                        priceSize,
+                        WidgetLayoutSpec.Medium.priceScaleFactor,
+                        palette.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(WidgetLayoutSpec.Medium.unavailableGap))
+                    PreviewPillPriceChange(changePercentage, font, palette)
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = WidgetLayoutSpec.Medium.headerHorizontalPadding,
+                                end = WidgetLayoutSpec.Medium.headerHorizontalPadding,
+                                top = WidgetLayoutSpec.Medium.headerTopPadding
+                            )
+                    ) {
+                        PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.Medium.metricGap))
+                        PreviewPriceValue(
+                            price,
+                            currency,
+                            font,
+                            priceSize,
+                            WidgetLayoutSpec.Medium.priceScaleFactor,
+                            palette.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.Medium.metricGap))
+                        PreviewPillPriceChange(changePercentage, font, palette)
+                    }
+                    Spacer(modifier = Modifier.height(WidgetLayoutSpec.Medium.metricGap))
+                    PreviewSparklineImage(
+                        prices = sparklinePrices,
+                        isPositive = changePercentage >= 0,
+                        widthDp = width,
+                        heightDp = (height - WidgetLayoutSpec.Medium.chartReservedHeaderHeight)
+                            .coerceAtLeast(WidgetLayoutSpec.Medium.chartMinHeight),
+                        strokeWidthDp = WidgetLayoutSpec.Medium.strokeWidthDp,
+                        palette = palette,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
+            }
+        }
+        ChartLayoutMode.WIDE_SLIM -> {
+            if (isUnavailable) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = WidgetLayoutSpec.WideSlim.unavailableHorizontalPadding,
+                            vertical = WidgetLayoutSpec.WideSlim.unavailableVerticalPadding
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.WideSlim.unavailableGap))
+                        PreviewPillPriceChange(changePercentage, font, palette)
+                    }
+                    PreviewPriceValue(
+                        price,
+                        currency,
+                        font,
+                        priceSize,
+                        WidgetLayoutSpec.WideSlim.unavailablePriceScaleFactor,
+                        palette.onSurface
+                    )
+                }
+            } else {
+                val chartWidth = width * WidgetLayoutSpec.WideSlim.chartWidthFraction
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = WidgetLayoutSpec.WideSlim.startPadding,
+                            top = WidgetLayoutSpec.WideSlim.verticalPadding,
+                            bottom = WidgetLayoutSpec.WideSlim.verticalPadding
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.WideSlim.metricGap))
+                        PreviewPriceValue(
+                            price,
+                            currency,
+                            font,
+                            priceSize,
+                            WidgetLayoutSpec.WideSlim.priceScaleFactor,
+                            palette.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.WideSlim.metricGap))
+                        PreviewPillPriceChange(changePercentage, font, palette)
+                    }
+                    PreviewSparklineImage(
+                        prices = sparklinePrices,
+                        isPositive = changePercentage >= 0,
+                        widthDp = chartWidth,
+                        heightDp = height,
+                        strokeWidthDp = WidgetLayoutSpec.WideSlim.strokeWidthDp,
+                        palette = palette,
+                        modifier = Modifier
+                            .width(chartWidth)
+                            .height(height)
+                    )
+                }
+            }
+        }
+        ChartLayoutMode.COMPACT -> {
+            if (isUnavailable) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = WidgetLayoutSpec.Compact.unavailableHorizontalPadding,
+                            vertical = WidgetLayoutSpec.Compact.unavailableVerticalPadding
+                        ),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                    Spacer(modifier = Modifier.height(WidgetLayoutSpec.Compact.unavailableGap))
+                    PreviewPriceValue(
+                        price,
+                        currency,
+                        font,
+                        priceSize,
+                        WidgetLayoutSpec.Compact.priceScaleFactor,
+                        palette.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(WidgetLayoutSpec.Compact.unavailableGap))
+                    PreviewPillPriceChange(changePercentage, font, palette)
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = WidgetLayoutSpec.Compact.headerHorizontalPadding,
+                                end = WidgetLayoutSpec.Compact.headerHorizontalPadding,
+                                top = WidgetLayoutSpec.Compact.headerTopPadding
+                            )
+                    ) {
+                        PreviewHeader(currency, intervalLabelResId, font, palette.secondary)
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.Compact.metricGap))
+                        PreviewPriceValue(
+                            price,
+                            currency,
+                            font,
+                            priceSize,
+                            WidgetLayoutSpec.Compact.priceScaleFactor,
+                            palette.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.Compact.metricGap))
+                        PreviewPillPriceChange(changePercentage, font, palette)
+                    }
+                    Spacer(modifier = Modifier.height(WidgetLayoutSpec.Compact.metricGap))
+                    PreviewSparklineImage(
+                        prices = sparklinePrices,
+                        isPositive = changePercentage >= 0,
+                        widthDp = width,
+                        heightDp = (height - WidgetLayoutSpec.Compact.chartReservedHeaderHeight)
+                            .coerceAtLeast(WidgetLayoutSpec.Compact.chartMinHeight),
+                        strokeWidthDp = WidgetLayoutSpec.Compact.strokeWidthDp,
+                        palette = palette,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewHeader(
+    currency: String,
+    @StringRes intervalLabelResId: Int,
+    font: WidgetFont,
+    color: Color
+) {
+    val headerText = "/ ${currency.uppercase()} ・ ${stringResource(intervalLabelResId)}"
+    val fontSizeSp = WidgetBitmapUtils.getWidgetSecondaryFontSize()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            painter = painterResource(R.drawable.rounded_currency_bitcoin_24),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(WidgetLayoutSpec.headerIconSize)
+        )
+        Spacer(modifier = Modifier.width(WidgetLayoutSpec.headerIconSpacing))
+        MorphingWidgetText(
+            text = headerText,
+            font = font,
+            fontSizeSp = fontSizeSp,
+            color = color
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PreviewPriceValue(
+    price: Double,
+    currency: String,
+    font: WidgetFont,
+    priceSize: WidgetPriceSize,
+    layoutScaleFactor: Float,
+    color: Color
+) {
+    val priceData = remember(price, currency) {
+        FormatUtils.formatPriceSeparated(price, currency)
+    }
+    val (targetPriceSp, targetSymbolSp) = WidgetBitmapUtils.getWidgetPriceFontSize(
+        priceData,
+        priceSize.scaleFactor * layoutScaleFactor
+    )
+
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val animatedPriceSp by animateFloatAsState(
+        targetValue = targetPriceSp,
+        animationSpec = spatialSpec,
+        label = "priceFontSizeSp"
+    )
+    val animatedSymbolSp by animateFloatAsState(
+        targetValue = targetSymbolSp,
+        animationSpec = spatialSpec,
+        label = "symbolFontSizeSp"
+    )
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (priceData.symbolAtStart) {
+            MorphingWidgetText(
+                text = priceData.symbol,
+                font = font,
+                fontSizeSp = animatedSymbolSp,
+                color = color
+            )
+            Spacer(modifier = Modifier.width(WidgetLayoutSpec.priceSymbolSpacing))
+            MorphingWidgetText(
+                text = priceData.price,
+                font = font,
+                fontSizeSp = animatedPriceSp,
+                color = color
+            )
+        } else {
+            MorphingWidgetText(
+                text = priceData.price,
+                font = font,
+                fontSizeSp = animatedPriceSp,
+                color = color
+            )
+            Spacer(modifier = Modifier.width(WidgetLayoutSpec.priceSymbolSpacing))
+            MorphingWidgetText(
+                text = priceData.symbol,
+                font = font,
+                fontSizeSp = animatedSymbolSp,
+                color = color
+            )
+        }
+    }
+}
+
+@SuppressLint("DefaultLocale")
+@Composable
+private fun PreviewSimplePriceChange(
+    changePercentage: Double,
+    font: WidgetFont,
+    palette: PreviewWidgetPalette
+) {
+    val (iconRes, iconTint) = when {
+        changePercentage > 0 -> R.drawable.rounded_trending_up_24 to palette.primary
+        changePercentage < 0 -> R.drawable.rounded_trending_down_24 to palette.error
+        else -> R.drawable.rounded_trending_flat_24 to palette.secondary
+    }
+    val changeText = String.format("%.2f%%", changePercentage)
+    val fontSizeSp = WidgetBitmapUtils.getWidgetSecondaryFontSize()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier
+                .size(WidgetLayoutSpec.priceChangeIconSize)
+                .padding(top = WidgetLayoutSpec.priceChangeIconTopPadding)
+        )
+        Spacer(modifier = Modifier.width(WidgetLayoutSpec.priceChangeIconSpacing))
+        MorphingWidgetText(
+            text = changeText,
+            font = font,
+            fontSizeSp = fontSizeSp,
+            color = palette.secondary
+        )
+    }
+}
+
+@SuppressLint("DefaultLocale")
+@Composable
+private fun PreviewPillPriceChange(
+    changePercentage: Double,
+    font: WidgetFont,
+    palette: PreviewWidgetPalette
+) {
+    val isPreAndroid12 = Build.VERSION.SDK_INT < 31
+
+    val (containerColor, contentColor) = when {
+        changePercentage > 0 -> palette.primaryContainer to palette.onPrimaryContainer
+        changePercentage < 0 -> palette.errorContainer to palette.onErrorContainer
+        else -> palette.surfaceVariant to palette.onSurfaceVariant
+    }
+
+    val (iconColor, textColor) = if (isPreAndroid12) {
+        val color = when {
+            changePercentage > 0 -> palette.primary
+            changePercentage < 0 -> palette.error
+            else -> palette.secondary
+        }
+        color to palette.secondary
+    } else {
+        contentColor to contentColor
+    }
+
+    val iconRes = when {
+        changePercentage > 0 -> R.drawable.rounded_trending_up_24
+        changePercentage < 0 -> R.drawable.rounded_trending_down_24
+        else -> R.drawable.rounded_trending_flat_24
+    }
+    val changeText = String.format("%.2f%%", changePercentage)
+
+    val boxModifier = if (isPreAndroid12) {
+        Modifier
+    } else {
+        Modifier
+            .clip(RoundedCornerShape(WidgetLayoutSpec.chartPillCornerRadius))
+            .background(containerColor)
+            .padding(
+                horizontal = WidgetLayoutSpec.chartPillHorizontalPadding,
+                vertical = WidgetLayoutSpec.chartPillVerticalPadding
+            )
+    }
+
+    Box(
+        modifier = boxModifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier
+                    .size(WidgetLayoutSpec.chartPillIconSize)
+                    .padding(top = WidgetLayoutSpec.chartPillIconTopPadding)
+            )
+            Spacer(modifier = Modifier.width(WidgetLayoutSpec.chartPillIconSpacing))
+            MorphingWidgetText(
+                text = changeText,
+                font = font,
+                fontSizeSp = WidgetLayoutSpec.chartPillFontSizeSp,
+                color = textColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewSparklineImage(
+    prices: List<Double>,
+    isPositive: Boolean,
+    widthDp: Dp,
+    heightDp: Dp,
+    strokeWidthDp: Float,
+    palette: PreviewWidgetPalette,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val widthPx = ChartBitmapRenderer.dpToPx(context, widthDp.value).toInt().coerceAtLeast(10)
+    val heightPx = ChartBitmapRenderer.dpToPx(context, heightDp.value).toInt().coerceAtLeast(10)
+
+    val imageBitmap = remember(prices, widthPx, heightPx, strokeWidthDp) {
+        ChartBitmapRenderer.createChartBitmap(
+            context = context,
+            prices = prices,
+            strokeColor = AndroidColor.WHITE,
+            widthPx = widthPx,
+            heightPx = heightPx,
+            fillStyle = ChartFillStyle.NONE,
+            strokeWidthDp = strokeWidthDp,
+            drawDashedBaseline = true,
+            drawLiveDot = false,
+            neonGlow = false
+        ).asImageBitmap()
+    }
+
+    val trendColor = if (isPositive) palette.primary else palette.error
+
+    Image(
+        bitmap = imageBitmap,
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        colorFilter = ColorFilter.tint(trendColor),
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MorphingWidgetText(
+    text: String,
+    font: WidgetFont,
+    fontSizeSp: Float,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
+    AnimatedContent(
+        targetState = font,
+        transitionSpec = {
+            (fadeIn(effectsSpec) + scaleIn(
+                initialScale = 0.96f,
+                animationSpec = spatialSpec
+            )) togetherWith fadeOut(effectsSpec)
+        },
+        label = "fontMorph",
+        modifier = modifier
+    ) { activeFont ->
+        Text(
+            text = text,
+            color = color,
+            fontSize = fontSizeSp.sp,
+            fontFamily = activeFont.getFontFamily(),
+            letterSpacing = activeFont.letterSpacingEm.em,
+            maxLines = 1,
+            softWrap = false,
+            style = TextStyle(
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            )
+        )
+    }
+}
