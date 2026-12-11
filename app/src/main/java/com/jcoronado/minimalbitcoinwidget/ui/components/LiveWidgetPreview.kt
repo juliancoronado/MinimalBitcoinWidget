@@ -1,8 +1,11 @@
 package com.jcoronado.minimalbitcoinwidget.ui.components
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.os.Build
+import android.view.ContextThemeWrapper
+import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -32,8 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,14 +47,17 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -71,6 +79,78 @@ import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetBitmapUtils
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetLayoutSpec
 
 private const val COLOR_ANIMATION_MS = 250
+
+internal data class SystemWidgetTypography(
+    val fontFamily: FontFamily = FontFamily.Default,
+    val letterSpacingEm: Float = 0f,
+    val fontFeatureSettings: String? = null
+)
+
+internal data class ResolvedWidgetTypography(
+    val fontFamily: FontFamily,
+    val letterSpacingEm: Float,
+    val fontFeatureSettings: String?,
+    val includeFontPadding: Boolean
+)
+
+private val LocalSystemWidgetTypography = staticCompositionLocalOf { SystemWidgetTypography() }
+
+/**
+ * Probes an off-screen [TextView] inflated against a clean [android.R.style.Theme_DeviceDefault]
+ * theme — matching the parent theme applied by Glance's `Glance.AppWidget.Theme` root layout — so
+ * [WidgetFont.SYSTEM_DEFAULT] renders the device's real launcher/OEM widget typeface (e.g. Pixel's
+ * Google Sans Text/Flex RRO, Samsung One UI / FlipFont, Accessibility Bold Text
+ * `fontWeightAdjustment`, plus theme letter spacing and font feature settings) instead of Compose's
+ * generic `sans-serif` (Roboto).
+ */
+internal fun resolveSystemWidgetTypography(context: Context): SystemWidgetTypography {
+    return try {
+        val cleanTheme = context.resources.newTheme().apply {
+            applyStyle(android.R.style.Theme_DeviceDefault, true)
+        }
+        val themedContext = ContextThemeWrapper(context, cleanTheme)
+        val probeTextView = TextView(themedContext)
+        val fontFamily = probeTextView.typeface?.let { FontFamily(it) } ?: FontFamily.Default
+        val letterSpacingEm = probeTextView.letterSpacing.takeIf { it.isFinite() } ?: 0f
+        val fontFeatureSettings = probeTextView.fontFeatureSettings?.takeIf { it.isNotEmpty() }
+        SystemWidgetTypography(
+            fontFamily = fontFamily,
+            letterSpacingEm = letterSpacingEm,
+            fontFeatureSettings = fontFeatureSettings
+        )
+    } catch (_: Throwable) {
+        SystemWidgetTypography()
+    }
+}
+
+internal fun resolveWidgetTypography(
+    font: WidgetFont,
+    systemTypography: SystemWidgetTypography
+): ResolvedWidgetTypography {
+    return when (font) {
+        WidgetFont.APP_DEFAULT -> ResolvedWidgetTypography(
+            fontFamily = font.getFontFamily(),
+            letterSpacingEm = font.letterSpacingEm,
+            fontFeatureSettings = null,
+            includeFontPadding = false
+        )
+        WidgetFont.SYSTEM_DEFAULT -> ResolvedWidgetTypography(
+            fontFamily = font.getFontFamily(systemTypography.fontFamily),
+            letterSpacingEm = systemTypography.letterSpacingEm,
+            fontFeatureSettings = systemTypography.fontFeatureSettings,
+            includeFontPadding = true
+        )
+    }
+}
+
+@Composable
+private fun rememberSystemWidgetTypography(): SystemWidgetTypography {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration) {
+        resolveSystemWidgetTypography(context)
+    }
+}
 
 private data class PreviewWidgetPalette(
     val widgetBackground: Color,
@@ -124,35 +204,39 @@ internal fun LiveWidgetPreview(
         }
     }
 
-    Box(
-        modifier = modifier
-            .clip(widgetShape)
-            .background(palette.widgetBackground)
-    ) {
-        when (widgetType) {
-            PreviewWidgetType.PRICE -> {
-                PriceWidgetLiveContent(
-                    price = price,
-                    changePercentage = percentageChange,
-                    currency = currency,
-                    intervalLabelResId = intervalLabelResId,
-                    font = selectedFont,
-                    priceSize = selectedPriceSize,
-                    palette = palette
-                )
-            }
-            PreviewWidgetType.CHART -> {
-                ChartWidgetLiveContent(
-                    size = previewSize,
-                    price = price,
-                    changePercentage = percentageChange,
-                    currency = currency,
-                    intervalLabelResId = intervalLabelResId,
-                    sparklinePrices = effectiveSparkline,
-                    font = selectedFont,
-                    priceSize = selectedPriceSize,
-                    palette = palette
-                )
+    val systemTypography = rememberSystemWidgetTypography()
+
+    CompositionLocalProvider(LocalSystemWidgetTypography provides systemTypography) {
+        Box(
+            modifier = modifier
+                .clip(widgetShape)
+                .background(palette.widgetBackground)
+        ) {
+            when (widgetType) {
+                PreviewWidgetType.PRICE -> {
+                    PriceWidgetLiveContent(
+                        price = price,
+                        changePercentage = percentageChange,
+                        currency = currency,
+                        intervalLabelResId = intervalLabelResId,
+                        font = selectedFont,
+                        priceSize = selectedPriceSize,
+                        palette = palette
+                    )
+                }
+                PreviewWidgetType.CHART -> {
+                    ChartWidgetLiveContent(
+                        size = previewSize,
+                        price = price,
+                        changePercentage = percentageChange,
+                        currency = currency,
+                        intervalLabelResId = intervalLabelResId,
+                        sparklinePrices = effectiveSparkline,
+                        font = selectedFont,
+                        priceSize = selectedPriceSize,
+                        palette = palette
+                    )
+                }
             }
         }
     }
@@ -878,6 +962,7 @@ private fun MorphingWidgetText(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val systemTypography = LocalSystemWidgetTypography.current
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
@@ -889,19 +974,28 @@ private fun MorphingWidgetText(
                 animationSpec = spatialSpec
             )) togetherWith fadeOut(effectsSpec)
         },
+        contentAlignment = Alignment.Center,
         label = "fontMorph",
         modifier = modifier
     ) { activeFont ->
+        val typography = resolveWidgetTypography(activeFont, systemTypography)
         Text(
             text = text,
             color = color,
             fontSize = fontSizeSp.sp,
-            fontFamily = activeFont.getFontFamily(),
-            letterSpacing = activeFont.letterSpacingEm.em,
+            fontFamily = typography.fontFamily,
+            letterSpacing = if (typography.letterSpacingEm != 0f) {
+                typography.letterSpacingEm.em
+            } else {
+                TextUnit.Unspecified
+            },
             maxLines = 1,
             softWrap = false,
             style = TextStyle(
-                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                fontFeatureSettings = typography.fontFeatureSettings,
+                platformStyle = PlatformTextStyle(
+                    includeFontPadding = typography.includeFontPadding
+                )
             )
         )
     }
