@@ -17,7 +17,8 @@ android {
         applicationId = "com.jcoronado.minimalbitcoinwidget"
         minSdk = 30
         targetSdk = 37
-        // last public release version = 3.7.0 (39)
+        // last public release version = 3.6.0 (37)
+        // pending public release version = 3.7.0 (39)
         versionCode = 40
         versionName = "3.8.0-dev"
 
