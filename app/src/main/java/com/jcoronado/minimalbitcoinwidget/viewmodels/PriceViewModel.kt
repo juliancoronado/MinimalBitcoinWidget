@@ -148,7 +148,7 @@ class PriceViewModel @JvmOverloads constructor(
 
     /**
      * Syncs the in-memory UI state with the latest cached price data without
-     * making network requests or redundantly redrawing homescreen widgets.
+     * making network requests or redundantly redrawing home screen widgets.
      */
     fun syncFromCache() {
         loadInitialData()
@@ -160,7 +160,7 @@ class PriceViewModel @JvmOverloads constructor(
     }
 
     /**
-     * Requests the system to pin the modern Glance widget to the homescreen.
+     * Requests the system to pin the modern Glance widget to the home screen.
      */
     fun requestPinWidget() {
         viewModelScope.launch {
@@ -196,14 +196,14 @@ class PriceViewModel @JvmOverloads constructor(
     }
 
     /**
-     * Requests the system to pin the Minimal Glance widget to the homescreen.
+     * Requests the system to pin the Minimal Glance widget to the home screen.
      */
     fun requestPinMinimalWidget() {
         requestPinWidget()
     }
 
     /**
-     * Requests the system to pin the Chart Glance widget to the homescreen.
+     * Requests the system to pin the Chart Glance widget to the home screen.
      */
     fun requestPinChartWidget() {
         viewModelScope.launch {

@@ -1,21 +1,15 @@
 package com.jcoronado.minimalbitcoinwidget.screens
 
 import android.annotation.SuppressLint
-import android.content.res.Configuration
 import android.os.Build
-import android.view.ContextThemeWrapper
 import android.view.HapticFeedbackConstants
-import android.widget.FrameLayout
-import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -28,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,8 +33,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -50,9 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,7 +56,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -76,8 +64,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.glance.appwidget.compose
 import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
@@ -86,10 +72,7 @@ import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
-import com.jcoronado.minimalbitcoinwidget.ui.components.PLACEHOLDER_SPARKLINE_PRICES
-import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidget
-import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState
-import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidget
+import com.jcoronado.minimalbitcoinwidget.ui.components.LiveWidgetPreview
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 
 enum class PreviewWidgetType(@StringRes val labelResId: Int) {
@@ -567,7 +550,6 @@ internal fun WallpaperPreviewStage(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("DiscouragedApi", "LocalContextResourcesRead")
 @Composable
 internal fun GlanceWidgetPreviewCard(
@@ -586,29 +568,7 @@ internal fun GlanceWidgetPreviewCard(
     onPreviewClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val isSystemDark = isSystemInDarkTheme()
-
-    val isPreviewDark = if (selectedColorStyle == WidgetColorStyle.TRANSPARENT) {
-        selectedTransparentTextColor == WidgetTransparentTextColor.LIGHT
-    } else {
-        when (selectedTheme) {
-            WidgetTheme.LIGHT -> false
-            WidgetTheme.DARK -> true
-            WidgetTheme.SYSTEM -> isSystemDark
-        }
-    }
-
-    val themedContext = remember(context, configuration, isPreviewDark) {
-        val uiModeNight = if (isPreviewDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-        val config = Configuration(configuration).apply {
-            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or uiModeNight
-        }
-        val configContext = context.createConfigurationContext(config)
-        val themeResId = if (isPreviewDark) android.R.style.Theme_DeviceDefault else android.R.style.Theme_DeviceDefault_Light
-        ContextThemeWrapper(configContext, themeResId)
-    }
 
     val widgetCornerRadius = remember(context, density) {
         val systemRadiusId = context.resources.getIdentifier(
@@ -625,155 +585,92 @@ internal fun GlanceWidgetPreviewCard(
         RoundedCornerShape(widgetCornerRadius)
     }
 
-    val widgetState = remember(
-        selectedFont,
-        selectedPriceSize,
-        selectedColorStyle,
-        selectedTheme,
-        selectedTransparentTextColor,
-        price,
-        percentageChange,
-        currency,
-        intervalLabelResId,
-        sparklinePrices
-    ) {
-        PriceWidgetState.Available(
-            price = price,
-            changePercentage = percentageChange,
-            intervalLabelResId = intervalLabelResId,
-            currency = currency,
-            fontKey = selectedFont.key,
-            priceSizeKey = selectedPriceSize.key,
-            colorStyleKey = selectedColorStyle.key,
-            themeKey = selectedTheme.key,
-            transparentTextColorKey = selectedTransparentTextColor.key,
-            sparklinePrices = if (intervalLabelResId == R.string.interval_30d) emptyList() else sparklinePrices.ifEmpty { PLACEHOLDER_SPARKLINE_PRICES }
-        )
+    val previewSize = previewSizeOverride ?: when (selectedWidgetType) {
+        PreviewWidgetType.PRICE -> DpSize(MINIMAL_PREVIEW_WIDTH, MINIMAL_PREVIEW_HEIGHT)
+        PreviewWidgetType.CHART -> DpSize(CHART_PREVIEW_WIDTH, CHART_PREVIEW_HEIGHT)
     }
 
-    val (previewWidth, previewHeight) = if (previewSizeOverride != null) {
-        Pair(previewSizeOverride.width, previewSizeOverride.height)
-    } else {
-        when (selectedWidgetType) {
-            PreviewWidgetType.PRICE -> Pair(MINIMAL_PREVIEW_WIDTH, MINIMAL_PREVIEW_HEIGHT)
-            PreviewWidgetType.CHART -> Pair(CHART_PREVIEW_WIDTH, CHART_PREVIEW_HEIGHT)
-        }
-    }
-
-    val remoteViews by produceState<RemoteViews?>(
-        initialValue = null,
-        widgetState,
-        themedContext,
-        selectedWidgetType,
-        previewWidth,
-        previewHeight
-    ) {
-        value = try {
-            when (selectedWidgetType) {
-                PreviewWidgetType.PRICE -> {
-                    PriceWidget().compose(
-                        context = themedContext,
-                        size = DpSize(previewWidth, previewHeight),
-                        state = widgetState
-                    )
-                }
-                PreviewWidgetType.CHART -> {
-                    ChartPriceWidget().compose(
-                        context = themedContext,
-                        size = DpSize(previewWidth, previewHeight),
-                        state = widgetState
-                    )
-                }
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
+    val isTransparent = selectedColorStyle == WidgetColorStyle.TRANSPARENT
+    val transparentBorderAlpha by animateFloatAsState(
+        targetValue = if (isTransparent) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "transparentBorderAlpha"
+    )
+    val dashedOutlineColor by animateColorAsState(
+        targetValue = if (selectedTransparentTextColor == WidgetTransparentTextColor.LIGHT) {
+            Color.White.copy(alpha = 0.32f)
+        } else {
+            Color.Black.copy(alpha = 0.24f)
+        },
+        animationSpec = tween(durationMillis = 250),
+        label = "dashedOutlineColor"
+    )
+    val solidOutlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
 
     Box(
         contentAlignment = Alignment.Center
     ) {
-        val currentViews = remoteViews
-        if (currentViews != null) {
-            val isTransparent = selectedColorStyle == WidgetColorStyle.TRANSPARENT
-            val dashedOutlineColor = if (selectedTransparentTextColor == WidgetTransparentTextColor.LIGHT) {
-                Color.White.copy(alpha = 0.32f)
-            } else {
-                Color.Black.copy(alpha = 0.24f)
-            }
+        Box(
+            modifier = Modifier
+                .width(previewSize.width)
+                .height(previewSize.height)
+        ) {
+            LiveWidgetPreview(
+                widgetType = selectedWidgetType,
+                previewSize = previewSize,
+                widgetShape = widgetShape,
+                selectedFont = selectedFont,
+                selectedPriceSize = selectedPriceSize,
+                selectedColorStyle = selectedColorStyle,
+                selectedTheme = selectedTheme,
+                selectedTransparentTextColor = selectedTransparentTextColor,
+                price = price,
+                percentageChange = percentageChange,
+                currency = currency,
+                intervalLabelResId = intervalLabelResId,
+                sparklinePrices = sparklinePrices,
+                modifier = Modifier.fillMaxSize()
+            )
+
             Box(
                 modifier = Modifier
-                    .width(previewWidth)
-                    .height(previewHeight)
-            ) {
-                key(isPreviewDark, selectedWidgetType) {
-                    AndroidView(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(widgetShape),
-                        factory = { _ ->
-                            val frameLayout = FrameLayout(themedContext)
-                            val inflated = currentViews.apply(themedContext, frameLayout)
-                            if (inflated != null) {
-                                frameLayout.addView(inflated)
-                            }
-                            frameLayout
-                        },
-                        update = { frameLayout ->
-                            frameLayout.removeAllViews()
-                            val inflated = currentViews.apply(themedContext, frameLayout)
-                            if (inflated != null) {
-                                frameLayout.addView(inflated)
-                            }
+                    .fillMaxSize()
+                    .drawBehind {
+                        val cornerPx = widgetCornerRadius.toPx()
+                        val solidAlpha = 1f - transparentBorderAlpha
+                        if (solidAlpha > 0f) {
+                            drawRoundRect(
+                                color = solidOutlineColor.copy(alpha = solidOutlineColor.alpha * solidAlpha),
+                                cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                style = Stroke(width = 1.dp.toPx())
+                            )
+                        }
+                        if (transparentBorderAlpha > 0f) {
+                            drawRoundRect(
+                                color = dashedOutlineColor.copy(alpha = dashedOutlineColor.alpha * transparentBorderAlpha),
+                                cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                style = Stroke(
+                                    width = 1.25.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(
+                                        floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
+                                        0f
+                                    )
+                                )
+                            )
+                        }
+                    }
+                    .then(
+                        if (onPreviewClick != null) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onPreviewClick
+                            )
+                        } else {
+                            Modifier
                         }
                     )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (isTransparent) {
-                                Modifier.drawBehind {
-                                    val cornerPx = widgetCornerRadius.toPx()
-                                    drawRoundRect(
-                                        color = dashedOutlineColor,
-                                        cornerRadius = CornerRadius(cornerPx, cornerPx),
-                                        style = Stroke(
-                                            width = 1.25.dp.toPx(),
-                                            pathEffect = PathEffect.dashPathEffect(
-                                                floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
-                                                0f
-                                            )
-                                        )
-                                    )
-                                }
-                            } else {
-                                Modifier.border(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    shape = widgetShape
-                                )
-                            }
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { onPreviewClick?.invoke() }
-                        )
-                )
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .width(previewWidth)
-                    .height(previewHeight),
-                contentAlignment = Alignment.Center
-            ) {
-                LoadingIndicator(
-                    modifier = Modifier.size(32.dp),
-                    polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
-                )
-            }
+            )
         }
     }
 }

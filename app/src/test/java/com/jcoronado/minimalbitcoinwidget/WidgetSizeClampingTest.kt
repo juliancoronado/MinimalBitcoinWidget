@@ -3,6 +3,8 @@ package com.jcoronado.minimalbitcoinwidget
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartLayoutMode
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetLayoutSpec
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -92,5 +94,25 @@ class WidgetSizeClampingTest {
 
         assertEquals(300.dp, resolved.width)
         assertEquals(124.dp, resolved.height)
+    }
+
+    @Test
+    fun `resolveChartLayoutMode maps exact breakpoint boundaries to expected modes`() {
+        assertEquals(
+            ChartLayoutMode.COMPACT,
+            WidgetLayoutSpec.resolveChartLayoutMode(239.dp, 119.dp)
+        )
+        assertEquals(
+            ChartLayoutMode.WIDE_SLIM,
+            WidgetLayoutSpec.resolveChartLayoutMode(240.dp, 119.dp)
+        )
+        assertEquals(
+            ChartLayoutMode.MEDIUM,
+            WidgetLayoutSpec.resolveChartLayoutMode(239.dp, 120.dp)
+        )
+        assertEquals(
+            ChartLayoutMode.LARGE,
+            WidgetLayoutSpec.resolveChartLayoutMode(240.dp, 120.dp)
+        )
     }
 }

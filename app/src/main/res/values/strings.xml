@@ -107,7 +107,7 @@
     <string name="customize_shortcut_title">Customize</string>
     <string name="customize_widget_shortcut_description">Font, color, size and theme</string>
     <string name="add_widget_shortcut_title">Add to Home Screen</string>
-    <string name="add_widget_shortcut_description">Pick a widget for your homescreen</string>
+    <string name="add_widget_shortcut_description">Pick a widget for your home screen</string>
     <string name="add_widget_minimal_desc">Compact price &amp; change percentage</string>
     <string name="add_widget_chart_desc">Price with trend chart</string>
     <string name="rate_app_shortcut_title">Rate on Google Play</string>
