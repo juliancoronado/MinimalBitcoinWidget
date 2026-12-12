@@ -15,6 +15,18 @@ Date Format: YYYY-MM-DD
 
 ---
 
+## [3.7.0] - 2026-12-12
+
+### Changed
+
+- Increased minimum supported Android version to Android 11 (API 30), dropping support for Android 9 and 10.
+- Updated core dependencies including AGP, Material 3 Expressive, Navigation 3, OkHttp, Gson, Lifecycle ViewModel Compose, and Kotlinx Serialization.
+
+### Fixed
+
+- Fixed Dashboard price not syncing immediately with the homescreen widget on app resume by syncing from local cache with atomic state updates and clearing stale errors.
+- Balanced `chevron_forward` icon size with the add icon for better visual alignment.
+
 ## [3.6.0] - 2026-11-23
 
 ### Added

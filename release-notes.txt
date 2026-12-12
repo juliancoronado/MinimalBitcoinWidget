@@ -1,59 +1,50 @@
 // Release notes for the Google Play Store listing
 // translations provided by Gemini
 
-// v3.6.0
+// v3.7.0
 
 <en-US>
-• New Chart Widget: Track Bitcoin price and visual trends directly on your home screen with the new 2x2 widget.
-• Widget Picker: Easily choose between the compact Price widget or Chart widget right from the dashboard.
-• Widget Previews: Swipe between widget styles to preview your changes on the Customize screen.
-• Bug fixes and other improvements.
+• Returning to the app now immediately syncs the Dashboard price with your home screen widget.
+• Minimum supported OS is now Android 11 (Android 9 and 10 are no longer supported; Android 12 will be required in early 2027).
+• Updated core libraries for improved stability.
 </en-US>
 <es-ES>
-• Nuevo widget con gráfico: Sigue el precio y las tendencias de Bitcoin en tu pantalla de inicio con el nuevo widget 2x2.
-• Selector de widgets: Elige fácilmente entre el widget de precio compacto o el widget con gráfico desde el panel principal.
-• Vistas previas de widgets: Desliza entre estilos de widget para previsualizar tus cambios en la pantalla Personalizar.
-• Corrección de errores y otras mejoras.
+• Al volver a la aplicación, el precio del panel principal se sincroniza al instante con el widget de tu pantalla de inicio.
+• El sistema mínimo compatible pasa a ser Android 11 (Android 9 y 10 ya no son compatibles; Android 12 será obligatorio a principios de 2027).
+• Bibliotecas principales actualizadas para una mayor estabilidad.
 </es-ES>
 <es-419>
-• Nuevo widget con gráfico: Sigue el precio y las tendencias de Bitcoin en tu pantalla principal con el nuevo widget 2x2.
-• Selector de widgets: Elige fácilmente entre el widget de precio compacto o el widget con gráfico desde el panel de control.
-• Vistas previas de widgets: Desliza entre estilos de widget para previsualizar tus cambios en la pantalla Personalizar.
-• Corrección de errores y otras mejoras.
+• Al volver a la aplicación, el precio del panel de control se sincroniza al instante con el widget de tu pantalla principal.
+• El sistema mínimo compatible ahora es Android 11 (Android 9 y 10 ya no son compatibles; Android 12 será obligatorio a principios de 2027).
+• Bibliotecas principales actualizadas para mayor estabilidad.
 </es-419>
 <de-DE>
-• Neues Diagramm-Widget: Verfolgen Sie Bitcoin-Preise und -Trends direkt auf Ihrem Startbildschirm mit dem neuen 2x2-Widget.
-• Widget-Auswahl: Wählen Sie im Dashboard einfach zwischen dem kompakten Preis-Widget und dem Diagramm-Widget.
-• Widget-Vorschau: Wischen Sie zwischen Widget-Stilen, um Ihre Änderungen im Anpassungsbildschirm vorab anzuzeigen.
-• Fehlerbehebungen und sonstige Verbesserungen.
+• Beim Zurückkehren in die App wird der Dashboard-Preis nun sofort mit Ihrem Startbildschirm-Widget synchronisiert.
+• Die unterstützte Mindestversion ist jetzt Android 11 (Android 9 und 10 werden nicht mehr unterstützt; Android 12 wird Anfang 2027 erforderlich sein).
+• Aktualisierte Kernbibliotheken für verbesserte Stabilität.
 </de-DE>
 <fr-FR>
-• Nouveau widget graphique : Suivez le cours et les tendances de Bitcoin sur votre écran d'accueil avec le nouveau widget 2x2.
-• Sélecteur de widgets : Choisissez facilement entre le widget Prix compact ou Graphique depuis le tableau de bord.
-• Aperçus des widgets : Balayez entre les styles de widgets pour prévisualiser vos modifications dans l'écran Personnaliser.
-• Corrections de bugs et autres améliorations.
+• Le retour dans l'application synchronise désormais immédiatement le prix du tableau de bord avec votre widget d'écran d'accueil.
+• Le système minimum pris en charge est désormais Android 11 (Android 9 et 10 ne sont plus pris en charge ; Android 12 sera requis début 2027).
+• Mise à jour des bibliothèques principales pour une meilleure stabilité.
 </fr-FR>
 <it-IT>
-• Nuovo widget grafico: Segui il prezzo e i trend di Bitcoin direttamente sulla schermata iniziale con il nuovo widget 2x2.
-• Selettore widget: Scegli facilmente tra il widget Prezzo compatto o Grafico direttamente dalla dashboard.
-• Anteprime widget: Scorri tra gli stili dei widget per visualizzare in anteprima le modifiche nella schermata Personalizza.
-• Correzioni di bug e altri miglioramenti.
+• Tornando all'app, il prezzo nella dashboard ora si sincronizza immediatamente con il widget della schermata iniziale.
+• Il sistema operativo minimo supportato è ora Android 11 (Android 9 e 10 non sono più supportati; Android 12 sarà richiesto all'inizio del 2027).
+• Librerie principali aggiornate per una maggiore stabilità.
 </it-IT>
 <pt-PT>
-• Novo widget com gráfico: Acompanha o preço e as tendências da Bitcoin no teu ecrã principal com o novo widget 2x2.
-• Seletor de widgets: Escolhe facilmente entre o widget Preço compacto ou o widget Gráfico no painel principal.
-• Pré-visualizações de widgets: Desliza entre estilos de widget para pré-visualizar as tuas alterações no ecrã Personalizar.
-• Correção de erros e outras melhorias.
+• Ao regressar à aplicação, o preço do painel principal é agora sincronizado de imediato com o widget do teu ecrã principal.
+• O sistema operativo mínimo suportado é agora o Android 11 (o Android 9 e o 10 deixaram de ser suportados; o Android 12 será obrigatório no início de 2027).
+• Bibliotecas principais atualizadas para maior estabilidade.
 </pt-PT>
 <pt-BR>
-• Novo widget com gráfico: Acompanhe o preço e as tendências do Bitcoin na sua tela inicial com o novo widget 2x2.
-• Seletor de widgets: Escolha facilmente entre o widget de Preço compacto ou Gráfico no painel principal.
-• Pré-visualizações de widgets: Deslize entre estilos de widget para pré-visualizar suas alterações na tela Personalizar.
-• Correções de erros e outras melhorias.
+• Ao retornar ao aplicativo, o preço do painel principal agora sincroniza imediatamente com o widget da sua tela inicial.
+• O sistema operacional mínimo suportado agora é o Android 11 (o Android 9 e o 10 não são mais suportados; o Android 12 será obrigatório no início de 2027).
+• Bibliotecas principais atualizadas para maior estabilidade.
 </pt-BR>
 <tr-TR>
-• Yeni Grafik Widget'ı: Yeni 2x2 widget ile Bitcoin fiyatını ve trendlerini doğrudan ana ekranınızdan takip edin.
-• Widget Seçici: Ana ekrandaki panelden kompakt Fiyat widget'ı veya Grafik widget'ı arasında kolayca seçim yapın.
-• Widget Önizlemeleri: Özelleştir ekranında değişikliklerinizi önizlemek için widget stilleri arasında kaydırın.
-• Hata düzeltmeleri ve diğer iyileştirmeler.
+• Uygulamaya döndüğünüzde Kontrol Paneli fiyatı artık ana ekran widget'ınızla anında senkronize olur.
+• Desteklenen minimum işletim sistemi artık Android 11'dir (Android 9 ve 10 artık desteklenmiyor; 2027 başlarında Android 12 gerekecektir).
+• Daha iyi kararlılık için temel kitaplıklar güncellendi.
 </tr-TR>

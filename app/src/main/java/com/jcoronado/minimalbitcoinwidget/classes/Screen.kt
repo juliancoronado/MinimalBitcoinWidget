@@ -19,7 +19,10 @@ sealed class Screen : NavKey {
     object WidgetLogs : Screen()
 
     @Serializable
-    object WidgetFont : Screen()
+    object CustomizeWidgetsHub : Screen()
+
+    @Serializable
+    data class CustomizeWidget(val appWidgetId: Int) : Screen()
 }
 
 data class NavItem(

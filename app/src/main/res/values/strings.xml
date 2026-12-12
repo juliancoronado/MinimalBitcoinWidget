@@ -66,10 +66,14 @@
     <string name="widget_colors">Colors</string>
     <string name="widget_colors_dynamic">Dynamic</string>
     <string name="widget_colors_solid">Solid</string>
+    <string name="widget_colors_transparent">Transparent</string>
     <string name="widget_theme">Theme</string>
-    <string name="widget_theme_system">System default</string>
+    <string name="widget_theme_system">System Default</string>
     <string name="widget_theme_light">Light</string>
     <string name="widget_theme_dark">Dark</string>
+    <string name="widget_text_color">Text Color</string>
+    <string name="widget_text_color_light">Light</string>
+    <string name="widget_text_color_dark">Dark</string>
     <string name="dynamic_colors">Dynamic Colors</string>
     <string name="dynamic_colors_subtitle">Follow colors from your device theme</string>
     <string name="show_price_chart">Price Chart</string>
@@ -103,7 +107,7 @@
     <string name="customize_shortcut_title">Customize</string>
     <string name="customize_widget_shortcut_description">Font, color, size and theme</string>
     <string name="add_widget_shortcut_title">Add to Home Screen</string>
-    <string name="add_widget_shortcut_description">Pick a widget for your homescreen</string>
+    <string name="add_widget_shortcut_description">Pick a widget for your home screen</string>
     <string name="add_widget_minimal_desc">Compact price &amp; change percentage</string>
     <string name="add_widget_chart_desc">Price with trend chart</string>
     <string name="rate_app_shortcut_title">Rate on Google Play</string>
@@ -140,6 +144,12 @@
     <string name="error_network">Network connection error</string>
     <string name="error_update_price">Unable to update price</string>
     <string name="reset_to_default">Reset to default</string>
+
+    <!-- Per-Widget Customization Hub -->
+    <string name="your_widgets_title">Your Widgets</string>
+    <string name="widget_name_price">Price Widget</string>
+    <string name="widget_name_chart">Chart Widget</string>
+    <string name="customize_widget_add_first_hint">Add a widget to get started</string>
 
     <!-- Email / Contact -->
     <string name="mail_to" translatable="false">mailto:contact@jcoronado.dev</string>
