@@ -25,3 +25,6 @@
     public static int v(...);
     public static int i(...);
 }
+
+# play-review-ktx references this compile-only GMS annotation
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite

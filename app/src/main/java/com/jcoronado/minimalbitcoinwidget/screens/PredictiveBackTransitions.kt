@@ -65,7 +65,8 @@ private fun Screen.topLevelTabIndex(): Int? = when (this) {
 private fun Screen?.isDrillDownScreen(): Boolean =
     this is Screen.CustomizeWidgetsHub ||
         this is Screen.CustomizeWidget ||
-        this is Screen.WidgetLogs
+        this is Screen.WidgetLogs ||
+        this is Screen.InAppReviewDebug
 
 internal class PredictiveBackNavigationState(
     private val backStack: NavBackStack<NavKey>
