@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -159,6 +158,9 @@ fun AppNavigation() {
         )
     }
 
+    val layoutDirection = LocalLayoutDirection.current
+    val tabFadeSpec = motionScheme.defaultEffectsSpec<Float>()
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainer
@@ -168,13 +170,13 @@ fun AppNavigation() {
                 backStack = backStack,
                 onBack = predictiveBackState::onBack,
                 transitionSpec = {
-                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.defaultEffectsSpec())
+                    topLevelTabTransition(tabFadeSpec, layoutDirection)
                 },
                 popTransitionSpec = {
-                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.defaultEffectsSpec())
+                    topLevelTabTransition(tabFadeSpec, layoutDirection)
                 },
                 predictivePopTransitionSpec = {
-                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.defaultEffectsSpec())
+                    topLevelTabTransition(tabFadeSpec, layoutDirection)
                 },
                 entryProvider = predictiveBackState.wrapEntryProvider(entryProvider {
                     entry<Screen.Dashboard> {

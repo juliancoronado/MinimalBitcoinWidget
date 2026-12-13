@@ -2,10 +2,12 @@ package com.jcoronado.minimalbitcoinwidget.screens
 
 import android.os.Build
 import android.view.RoundedCorner
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -35,11 +37,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventTransitionState
@@ -49,6 +53,14 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private val EmphasizedDecelerateEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+private const val TOP_LEVEL_TAB_INDEX_KEY = "com.jcoronado.minimalbitcoinwidget.topLevelTabIndex"
+
+private fun Screen.topLevelTabIndex(): Int? = when (this) {
+    Screen.Dashboard -> 0
+    Screen.Settings -> 1
+    Screen.DeveloperOptions -> 2
+    else -> null
+}
 
 private fun Screen?.isDrillDownScreen(): Boolean =
     this is Screen.CustomizeWidgetsHub ||
@@ -214,6 +226,29 @@ internal fun rememberDrillDownTransitionMetadata(
     }
 }
 
+internal fun AnimatedContentTransitionScope<Scene<NavKey>>.topLevelTabTransition(
+    fadeSpec: FiniteAnimationSpec<Float>,
+    layoutDirection: LayoutDirection
+): ContentTransform {
+    val initialIndex = initialState.metadata[TOP_LEVEL_TAB_INDEX_KEY] as? Int
+    val targetIndex = targetState.metadata[TOP_LEVEL_TAB_INDEX_KEY] as? Int
+    if (initialIndex == null || targetIndex == null || initialIndex == targetIndex) {
+        return fadeIn(fadeSpec) togetherWith fadeOut(fadeSpec)
+    }
+
+    val spatialDirection = if (targetIndex > initialIndex) 1 else -1
+    val signedDirection = if (layoutDirection == LayoutDirection.Rtl) -spatialDirection else spatialDirection
+    val slideSpec = tween<IntOffset>(durationMillis = 250, easing = EmphasizedDecelerateEasing)
+
+    return (
+        slideInHorizontally(slideSpec) { (it * 0.08f * signedDirection).roundToInt() } +
+            fadeIn(fadeSpec)
+        ) togetherWith (
+        slideOutHorizontally(slideSpec) { -(it * 0.08f * signedDirection).roundToInt() } +
+            fadeOut(fadeSpec)
+        )
+}
+
 internal fun PredictiveBackNavigationState.wrapEntryProvider(
     provider: (NavKey) -> NavEntry<NavKey>
 ): (NavKey) -> NavEntry<NavKey> = { key ->
@@ -222,7 +257,17 @@ internal fun PredictiveBackNavigationState.wrapEntryProvider(
     if (route == null) {
         entry
     } else {
-        NavEntry(navEntry = entry) {
+        val tabIndex = route.topLevelTabIndex()
+        val metadata = if (tabIndex != null) {
+            entry.metadata + (TOP_LEVEL_TAB_INDEX_KEY to tabIndex)
+        } else {
+            entry.metadata
+        }
+        NavEntry(
+            key = key,
+            contentKey = entry.contentKey,
+            metadata = metadata
+        ) {
             PredictiveBackScreenContainer(
                 route = route,
                 state = this
