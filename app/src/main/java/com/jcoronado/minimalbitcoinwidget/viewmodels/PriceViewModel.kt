@@ -550,6 +550,19 @@ class PriceViewModel @JvmOverloads constructor(
         }
 
         /**
+         * Synchronously checks whether at least one home screen widget (Glance or Legacy)
+         * is currently placed.
+         */
+        fun hasAnyPlacedWidget(context: Context): Boolean {
+            if (hasPlacedGlanceWidgets(context)) return true
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val legacyIds = appWidgetManager.getAppWidgetIds(
+                ComponentName(context, LEGACY_WIDGET_WRAPPER_CLASS)
+            )
+            return legacyIds.isNotEmpty()
+        }
+
+        /**
          * Resolves whether an [appWidgetId] belongs to [PriceWidget] or [ChartPriceWidget].
          */
         fun resolveWidgetType(context: Context, appWidgetId: Int): PreviewWidgetType? {

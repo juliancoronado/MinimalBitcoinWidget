@@ -1,9 +1,12 @@
 package com.jcoronado.minimalbitcoinwidget.screens
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.view.HapticFeedbackConstants
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -72,12 +75,15 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.jcoronado.minimalbitcoinwidget.R
+import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.NavItem
 import com.jcoronado.minimalbitcoinwidget.classes.Screen
+import com.jcoronado.minimalbitcoinwidget.utils.InAppReviewManager
 import com.jcoronado.minimalbitcoinwidget.viewmodels.PriceViewModel
 import com.jcoronado.minimalbitcoinwidget.viewmodels.SettingsViewModel
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PlacedWidgetInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -87,7 +93,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AppNavigation() {
     val view = LocalView.current
-    val appContext = LocalContext.current.applicationContext
+    val localContext = LocalContext.current
+    val appContext = localContext.applicationContext
+    val activity = remember(localContext) { localContext.findActivity() }
     val coroutineScope = rememberCoroutineScope()
     val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
     val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
@@ -104,6 +112,7 @@ fun AppNavigation() {
     }
     var cachedPlacedWidgets by remember { mutableStateOf<List<PlacedWidgetInfo>>(emptyList()) }
     var placedWidgetsRefreshTrigger by remember { mutableIntStateOf(0) }
+    var isAddWidgetSheetOpen by remember { mutableStateOf(false) }
 
     LifecycleResumeEffect(priceViewModel) {
         priceViewModel.syncFromCache()
@@ -118,6 +127,32 @@ fun AppNavigation() {
 
     val currentRoute by remember(backStack.size) {
         derivedStateOf { backStack.lastOrNull() }
+    }
+
+    val hasValidPriceData = !uiState.isLoading && uiState.errorMessage == null && uiState.price > 0.0
+
+    LaunchedEffect(
+        currentRoute,
+        hasValidPriceData,
+        uiState.isMockUi,
+        isAddWidgetSheetOpen,
+        placedWidgetsRefreshTrigger
+    ) {
+        if (
+            currentRoute == Screen.Dashboard &&
+            hasValidPriceData &&
+            !uiState.isMockUi &&
+            !isAddWidgetSheetOpen
+        ) {
+            delay(AppConstants.REVIEW_DASHBOARD_SETTLE_DELAY_MS)
+            activity?.let { hostActivity ->
+                InAppReviewManager.maybeRequestReview(
+                    activity = hostActivity,
+                    hasValidPriceData = true,
+                    trigger = "dashboard"
+                )
+            }
+        }
     }
 
     val predictiveBackState = rememberPredictiveBackNavigationState(backStack)
@@ -201,7 +236,8 @@ fun AppNavigation() {
                                 }
                             },
                             onAddMinimalWidgetClick = { priceViewModel.requestPinMinimalWidget() },
-                            onAddChartWidgetClick = { priceViewModel.requestPinChartWidget() }
+                            onAddChartWidgetClick = { priceViewModel.requestPinChartWidget() },
+                            onAddWidgetSheetVisibilityChange = { isOpen -> isAddWidgetSheetOpen = isOpen }
                         )
                     }
                     entry<Screen.Settings> {
@@ -221,7 +257,10 @@ fun AppNavigation() {
                             },
                             currentTheme = currentTheme,
                             onThemeSelected = { newTheme -> settingsViewModel.setTheme(newTheme) },
-                            onRateAppClick = { openPlayStore(context) },
+                            onRateAppClick = {
+                                InAppReviewManager.markManualRateClicked(appContext)
+                                openPlayStore(context)
+                            },
                             dynamicColors = dynamicColors,
                             onDynamicColorsSelected = { newDynamicColors ->
                                 settingsViewModel.updateDynamicColorsFlag(
@@ -346,7 +385,7 @@ fun AppNavigation() {
                                     if (isSaving) return@CustomizeWidgetScreen
                                     isSaving = true
                                     coroutineScope.launch {
-                                        withContext(Dispatchers.IO) {
+                                        val saved = withContext(Dispatchers.IO) {
                                             PriceViewModel.updateGlanceWidgetStyle(
                                                 context = appContext,
                                                 appWidgetId = targetAppWidgetId,
@@ -361,6 +400,21 @@ fun AppNavigation() {
                                             }
                                         }
                                         backStack.removeLastOrNull()
+                                        if (
+                                            saved &&
+                                            !uiState.isMockUi &&
+                                            uiState.errorMessage == null &&
+                                            uiState.price > 0.0
+                                        ) {
+                                            activity?.let { hostActivity ->
+                                                delay(AppConstants.REVIEW_POST_SAVE_DELAY_MS)
+                                                InAppReviewManager.maybeRequestReview(
+                                                    activity = hostActivity,
+                                                    hasValidPriceData = true,
+                                                    trigger = "customize_save"
+                                                )
+                                            }
+                                        }
                                     }
                                 },
                                 onBack = {
@@ -375,11 +429,20 @@ fun AppNavigation() {
                         val mockPercent by settingsViewModel.debugMockPercentChange.collectAsStateWithLifecycle()
                         val mockCurrency by settingsViewModel.debugMockCurrency.collectAsStateWithLifecycle()
 
+                        var reviewSnapshot by remember {
+                            mutableStateOf(InAppReviewManager.getSnapshot(appContext, hasValidPriceData))
+                        }
+
+                        LaunchedEffect(placedWidgetsRefreshTrigger, mockUiEnabled, hasValidPriceData) {
+                            reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
+                        }
+
                         DeveloperOptionsScreen(
                             mockUiEnabled = mockUiEnabled,
                             onMockUiToggle = { enabled ->
                                 settingsViewModel.setDebugMockUiEnabled(enabled)
                                 priceViewModel.refreshFromCache()
+                                reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
                             },
                             persistedPrice = mockPrice,
                             persistedPercentChange = mockPercent,
@@ -390,7 +453,26 @@ fun AppNavigation() {
                                 settingsViewModel.setDebugMockCurrency(currency)
                                 priceViewModel.refreshFromCache()
                             },
-                            onNavigateToLogs = { backStack.add(Screen.WidgetLogs) }
+                            onNavigateToLogs = { backStack.add(Screen.WidgetLogs) },
+                            reviewSnapshot = reviewSnapshot,
+                            onTriggerInAppReview = {
+                                val hostActivity = activity ?: return@DeveloperOptionsScreen
+                                coroutineScope.launch {
+                                    val result = InAppReviewManager.launchForcedReview(hostActivity)
+                                    val toastText = if (result.isSuccess) {
+                                        "In-App Review flow completed"
+                                    } else {
+                                        "In-App Review failed: ${result.exceptionOrNull()?.message ?: "Unknown error"}"
+                                    }
+                                    Toast.makeText(localContext, toastText, Toast.LENGTH_SHORT).show()
+                                    reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
+                                }
+                            },
+                            onResetInAppReviewState = {
+                                InAppReviewManager.resetState(appContext)
+                                reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
+                                Toast.makeText(localContext, "In-App Review state reset", Toast.LENGTH_SHORT).show()
+                            }
                         )
                     }
                     entry<Screen.WidgetLogs>(
@@ -488,6 +570,12 @@ fun AppNavigation() {
 
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 private fun openPlayStore(context: Context) {

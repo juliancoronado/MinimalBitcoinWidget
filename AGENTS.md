@@ -15,6 +15,7 @@ This file provides context, architectural guidelines, and conventions for AI ass
 - **Background Work:** WorkManager (for periodic API polling)
 - **Networking:** OkHttp, Gson (Fetches data from Bitcoin price API proxy)
 - **Local Storage:** SharedPreferences (for user settings and caching), Room Database (primarily for debugging/logs)
+- **Play Services:** Google Play In-App Review (`play-review-ktx`)
 - **Architecture:** MVVM (Model-View-ViewModel) with Repository Pattern
 
 ## Project Structure

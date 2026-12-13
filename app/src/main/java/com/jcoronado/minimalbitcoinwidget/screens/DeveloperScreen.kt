@@ -53,9 +53,15 @@ import com.jcoronado.minimalbitcoinwidget.AppDatabase
 import com.jcoronado.minimalbitcoinwidget.DebugLog
 import com.jcoronado.minimalbitcoinwidget.R
 import kotlinx.coroutines.launch
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.Switch
+import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
+import com.jcoronado.minimalbitcoinwidget.utils.ReviewEligibilitySnapshot
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
@@ -82,7 +88,10 @@ fun DeveloperOptionsScreen(
     persistedPercentChange: String,
     persistedCurrency: String,
     onApplyChanges: (price: String, percentChange: String, currency: String) -> Unit,
-    onNavigateToLogs: () -> Unit
+    onNavigateToLogs: () -> Unit,
+    reviewSnapshot: ReviewEligibilitySnapshot? = null,
+    onTriggerInAppReview: () -> Unit = {},
+    onResetInAppReviewState: () -> Unit = {}
 ) {
     val view = LocalView.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -293,6 +302,116 @@ fun DeveloperOptionsScreen(
                                         ) {
                                             Text(stringResource(R.string.debug_apply_btn))
                                         }
+                                    }
+                                },
+                                onClick = {},
+                            )
+                        }
+                    }
+                }
+                if (reviewSnapshot != null) {
+                    item {
+                        SectionHeader("In-App Review")
+                    }
+                    item {
+                        val colors =
+                            ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
+                        val lastPromptLabel = remember(reviewSnapshot.lastPromptTimestamp) {
+                            if (reviewSnapshot.lastPromptTimestamp > 0L) {
+                                SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                                    .format(Date(reviewSnapshot.lastPromptTimestamp))
+                            } else {
+                                "Never"
+                            }
+                        }
+                        val statusText = if (reviewSnapshot.isEligible) {
+                            "Eligible"
+                        } else {
+                            "Ineligible (${reviewSnapshot.reason?.name ?: "UNKNOWN"})"
+                        }
+
+                        CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                            SegmentedListItem(
+                                colors = colors,
+                                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                                leadingContent = {
+                                    Icon(
+                                        painterResource(R.drawable.rounded_star_24),
+                                        contentDescription = "In-App Review"
+                                    )
+                                },
+                                content = {
+                                    Text("In-App Review Status", fontWeight = FontWeight.Medium)
+                                },
+                                supportingContent = {
+                                    Column(
+                                        modifier = Modifier.padding(top = 6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = statusText,
+                                            color = if (reviewSnapshot.isEligible) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Text("App launches: ${reviewSnapshot.appLaunchCount} / ${AppConstants.REVIEW_MIN_APP_LAUNCHES}")
+                                        Text("Days since install: ${reviewSnapshot.daysSinceInstall} / ${AppConstants.REVIEW_MIN_DAYS_SINCE_INSTALL}")
+                                        Text("Placed widget: ${if (reviewSnapshot.hasPlacedWidget) "Yes" else "No"}")
+                                        Text("Prompts attempted: ${reviewSnapshot.promptCount} / ${AppConstants.REVIEW_MAX_LIFETIME_PROMPTS}")
+                                        Text("Last prompt: $lastPromptLabel")
+                                        Text("Manual rate clicked: ${if (reviewSnapshot.manuallyRated) "Yes" else "No"}")
+                                    }
+                                },
+                                onClick = {},
+                            )
+                        }
+                    }
+                    item {
+                        val colors =
+                            ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
+                        CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                            SegmentedListItem(
+                                colors = colors,
+                                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                                content = {},
+                                supportingContent = {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Button(
+                                                onClick = {
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    onTriggerInAppReview()
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text("Trigger Review")
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    onResetInAppReviewState()
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text("Reset State")
+                                            }
+                                        }
+                                        Text(
+                                            text = "Play review sheet only renders on Google Play / Internal Test Track installs.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                 },
                                 onClick = {},
