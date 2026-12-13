@@ -19,6 +19,9 @@ sealed class Screen : NavKey {
     object WidgetLogs : Screen()
 
     @Serializable
+    object InAppReviewDebug : Screen()
+
+    @Serializable
     object CustomizeWidgetsHub : Screen()
 
     @Serializable

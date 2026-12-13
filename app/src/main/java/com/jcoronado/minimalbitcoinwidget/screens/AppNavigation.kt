@@ -433,8 +433,10 @@ fun AppNavigation() {
                             mutableStateOf(InAppReviewManager.getSnapshot(appContext, hasValidPriceData))
                         }
 
-                        LaunchedEffect(placedWidgetsRefreshTrigger, mockUiEnabled, hasValidPriceData) {
-                            reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
+                        LaunchedEffect(currentRoute, placedWidgetsRefreshTrigger, mockUiEnabled, hasValidPriceData) {
+                            if (currentRoute == Screen.DeveloperOptions) {
+                                reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
+                            }
                         }
 
                         DeveloperOptionsScreen(
@@ -455,8 +457,24 @@ fun AppNavigation() {
                             },
                             onNavigateToLogs = { backStack.add(Screen.WidgetLogs) },
                             reviewSnapshot = reviewSnapshot,
+                            onNavigateToInAppReview = { backStack.add(Screen.InAppReviewDebug) }
+                        )
+                    }
+                    entry<Screen.InAppReviewDebug>(
+                        metadata = drillDownTransitionMetadata
+                    ) {
+                        var reviewSnapshot by remember {
+                            mutableStateOf(InAppReviewManager.getSnapshot(appContext, hasValidPriceData))
+                        }
+
+                        LaunchedEffect(placedWidgetsRefreshTrigger, hasValidPriceData) {
+                            reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
+                        }
+
+                        InAppReviewDebugScreen(
+                            reviewSnapshot = reviewSnapshot,
                             onTriggerInAppReview = {
-                                val hostActivity = activity ?: return@DeveloperOptionsScreen
+                                val hostActivity = activity ?: return@InAppReviewDebugScreen
                                 coroutineScope.launch {
                                     val result = InAppReviewManager.launchForcedReview(hostActivity)
                                     val toastText = if (result.isSuccess) {
@@ -472,7 +490,8 @@ fun AppNavigation() {
                                 InAppReviewManager.resetState(appContext)
                                 reviewSnapshot = InAppReviewManager.getSnapshot(appContext, hasValidPriceData)
                                 Toast.makeText(localContext, "In-App Review state reset", Toast.LENGTH_SHORT).show()
-                            }
+                            },
+                            onBack = { backStack.removeLastOrNull() }
                         )
                     }
                     entry<Screen.WidgetLogs>(
