@@ -15,6 +15,26 @@ Date Format: YYYY-MM-DD
 
 ---
 
+## [3.8.0] - 2026-12-18
+
+### Added
+
+- Added per-widget styling for Glance widgets, storing font, price size, color style, and theme independently per widget instance (`GlanceId`) with automatic one-time migration from legacy global settings.
+- Added **Your Widgets** hub in the companion app to view and customize each placed home screen widget individually, along with native `WidgetConfigActivity` support for configuring widgets directly from the launcher.
+- Added **Transparent** widget background style with selectable Light or Dark text to blend cleanly with home screen wallpapers.
+- Added animated Compose `LiveWidgetPreview` for real-time widget previews during customization, backed by shared `WidgetLayoutSpec` layout tokens.
+- Added system-like predictive back gestures, drill-down screen animations, and subtle horizontal slide transitions between top-level navigation tabs.
+- Integrated Google Play In-App Review (`play-review-ktx`) with eligibility policy and nested Developer Options diagnostics.
+
+### Changed
+
+- Standardized "home screen" terminology across UI strings and documentation.
+
+### Fixed
+
+- Fixed loading flash when opening the Your Widgets hub by caching placed widgets in `AppNavigation`.
+- Fixed System Default font rendering in widget previews by resolving the `Theme.DeviceDefault` typeface.
+
 ## [3.7.0] - 2026-12-12
 
 ### Changed
