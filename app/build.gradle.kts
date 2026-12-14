@@ -19,8 +19,8 @@ android {
         targetSdk = 37
         // last public release version = 3.6.0 (37)
         // pending public release version = 3.7.0 (39)
-        versionCode = 41
-        versionName = "3.8.0-dev"
+        versionCode = 42
+        versionName = "3.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
