@@ -37,6 +37,13 @@ object Prefs {
     const val DEBUG_MOCK_PERCENT_CHANGE = "debug_mock_percent_change"
     const val DEBUG_MOCK_CURRENCY = "debug_mock_currency"
 
+    // In-App Review tracking keys
+    const val REVIEW_FIRST_SEEN_TIMESTAMP = "review_first_seen_timestamp"
+    const val REVIEW_APP_LAUNCH_COUNT = "review_app_launch_count"
+    const val REVIEW_PROMPT_COUNT = "review_prompt_count"
+    const val REVIEW_LAST_PROMPT_TIMESTAMP = "review_last_prompt_timestamp"
+    const val REVIEW_MANUAL_RATE_CLICKED = "review_manual_rate_clicked"
+
     /**
      * Checks if the app was updated from a pre-v3.0.0 release (versionCode < 12 or legacy prefs exist
      * without a recorded version code) and invalidates the cache if so.
@@ -88,6 +95,14 @@ object AppConstants {
     const val DEBUG_MOCK_CURRENCY_DEFAULT = "EUR"
     /** Default change percentage interval index (1 for 7D). */
     const val CHANGE_PERCENTAGE_DEFAULT = 1
+
+    // In-App Review eligibility and timing constants
+    const val REVIEW_MIN_DAYS_SINCE_INSTALL = 3L
+    const val REVIEW_MIN_APP_LAUNCHES = 3
+    const val REVIEW_COOLDOWN_DAYS = 60L
+    const val REVIEW_MAX_LIFETIME_PROMPTS = 3
+    const val REVIEW_DASHBOARD_SETTLE_DELAY_MS = 1500L
+    const val REVIEW_POST_SAVE_DELAY_MS = 500L
 
     /**
      * Synthetic default sparkline curve points used when live data is unavailable (e.g. 30D interval or initial load)
