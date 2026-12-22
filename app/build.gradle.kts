@@ -107,6 +107,12 @@ dependencies {
     // navigation 3
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.navigation3.runtime)
+    // Explicitly pinned to 1.2.0+ because:
+    // 1. navigation3:1.2.2 still transitively requests navigationevent:1.1.1, which lacks the 1.2.0
+    //    fix for `IllegalStateException: This input is not added to any dispatcher` on predictive back.
+    // 2. PredictiveBackTransitions.kt directly imports androidx.navigationevent.* APIs.
+    // Safe to remove only once navigation3 transitively pulls navigationevent:1.2.0+ AND direct
+    // androidx.navigationevent imports are no longer used.
     implementation(libs.androidx.navigationevent)
     implementation(libs.androidx.navigationevent.compose)
 

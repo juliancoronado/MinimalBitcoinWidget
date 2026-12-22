@@ -20,6 +20,8 @@ material3Expressive = "1.5.0"
 glance = "1.2.0"
 # navigation3
 nav3Core = "1.2.2"
+# Pinned to 1.2.0+ for the predictive back dispatcher crash fix (nav3Core 1.2.2 still pulls 1.1.1)
+# and direct usage in PredictiveBackTransitions.kt; safe to drop only when nav3 pulls 1.2.0+ and direct imports are gone.
 navigationEvent = "1.2.0"
 # serialization
 kotlinxSerialization = "1.13.0"
