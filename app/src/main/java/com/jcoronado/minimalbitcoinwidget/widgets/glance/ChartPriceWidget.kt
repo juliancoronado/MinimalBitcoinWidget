@@ -127,7 +127,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                         changePercentage = AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
                         intervalLabelResId = interval.labelResId,
                         currency = repository.getSelectedCurrency(),
-                        sparklinePrices = if (selectedInterval == 2) emptyList() else PLACEHOLDER_SPARKLINE_PRICES
+                        sparklinePrices = PLACEHOLDER_SPARKLINE_PRICES
                     )
                 }
             }

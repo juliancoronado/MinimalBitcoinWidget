@@ -196,12 +196,8 @@ internal fun LiveWidgetPreview(
         transparentTextColor = selectedTransparentTextColor
     )
     val palette = animatePreviewPalette(targetPalette)
-    val effectiveSparkline = remember(intervalLabelResId, sparklinePrices) {
-        if (intervalLabelResId == R.string.interval_30d) {
-            emptyList()
-        } else {
-            sparklinePrices.ifEmpty { PLACEHOLDER_SPARKLINE_PRICES }
-        }
+    val effectiveSparkline = remember(sparklinePrices) {
+        sparklinePrices.ifEmpty { PLACEHOLDER_SPARKLINE_PRICES }
     }
 
     val systemTypography = rememberSystemWidgetTypography()
@@ -431,7 +427,7 @@ private fun ChartWidgetLiveContent(
     priceSize: WidgetPriceSize,
     palette: PreviewWidgetPalette
 ) {
-    val isUnavailable = intervalLabelResId == R.string.interval_30d || sparklinePrices.size < 2
+    val isUnavailable = sparklinePrices.size < 2
     val width = size.width
     val height = size.height
 

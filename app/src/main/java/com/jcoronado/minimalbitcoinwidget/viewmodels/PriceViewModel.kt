@@ -54,6 +54,7 @@ import com.jcoronado.minimalbitcoinwidget.AppDatabase
 import com.jcoronado.minimalbitcoinwidget.DebugDao
 import com.jcoronado.minimalbitcoinwidget.DebugLog
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 private const val LOG_TAG = "PriceViewModel"
 
@@ -279,11 +280,15 @@ class PriceViewModel @JvmOverloads constructor(
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
+            val fetchStart = TimeSource.Monotonic.markNow()
             val isCacheHit = !force && repository.isCacheFresh() && repository.getCachedPriceData() != null
             val currency = _uiState.value.selectedCurrency
             val resource = repository.fetchPrice(currency, force = force)
 
-            delay(750.milliseconds)
+            val remainingDelay = 750.milliseconds - fetchStart.elapsedNow()
+            if (remainingDelay.isPositive()) {
+                delay(remainingDelay)
+            }
 
             when (resource) {
                 is Resource.Success -> {
