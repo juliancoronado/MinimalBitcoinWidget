@@ -59,9 +59,19 @@ class PriceDataTest {
         val sparkline7d = sparklineData.getSparklineForInterval(1)
         assertEquals(168, sparkline7d.size)
 
-        // 30d (index 2) returns empty list
+        // 30d (index 2) returns empty list when sparklineIn30d is null
         val sparkline30d = sparklineData.getSparklineForInterval(2)
         assertEquals(0, sparkline30d.size)
+
+        // 30d (index 2) returns populated 30d points when sparklineIn30d is provided
+        val mock30dPrices = List(180) { i -> 45000.0 + i }
+        val sparklineDataWith30d = sparklineData.copy(
+            sparklineIn30d = PriceData.SparklineData(prices = mock30dPrices)
+        )
+        val populated30d = sparklineDataWith30d.getSparklineForInterval(2)
+        assertEquals(180, populated30d.size)
+        assertEquals(priceData.currentPrice, populated30d.last(), 0.001)
+        assertEquals(priceData.currentPrice / 1.128, populated30d.first(), 0.001)
 
         // invalid index returns full 168 points (7d default)
         val sparklineInvalid = sparklineData.getSparklineForInterval(-1)

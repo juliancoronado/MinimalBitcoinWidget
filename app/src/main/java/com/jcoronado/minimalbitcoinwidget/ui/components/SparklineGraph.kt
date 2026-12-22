@@ -50,7 +50,8 @@ import kotlin.math.roundToInt
  * @param modifier Layout modifier.
  * @param strokeWidth Width of the trend line stroke.
  * @param lastUpdatedTimestamp Timestamp of the latest price point (used for calculating historical timestamps during scrub).
- * @param isUnavailable True if chart data is unavailable for the current interval (e.g. 30D).
+ * @param stepDurationMillis Time duration between consecutive data points in milliseconds (1h for 24H/7D, 4h for 30D).
+ * @param isUnavailable True if chart data is unavailable for the current interval.
  * @param unavailableMessage Message to display in the overlay when chart data is unavailable.
  * @param onScrub Callback emitted during drag gestures with the scrubbed price and calculated timestamp, or (null, null) when touch ends.
  */
@@ -62,6 +63,7 @@ fun SparklineGraph(
     strokeWidth: Dp = 3.dp,
     verticalPaddingFraction: Double = SparklineScaleCalculator.DEFAULT_VERTICAL_PADDING_FRACTION,
     lastUpdatedTimestamp: Long = System.currentTimeMillis(),
+    stepDurationMillis: Long = 3600_000L,
     isUnavailable: Boolean = false,
     showOverlay: Boolean = isUnavailable,
     showDottedBaseline: Boolean = true,
@@ -135,8 +137,7 @@ fun SparklineGraph(
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 val priceAtPoint = effectivePrices[newIndex]
                 val pointsAgo = effectivePrices.lastIndex - newIndex
-                // Hourly data points: each step is 1 hour
-                val timestampAtPoint = lastUpdatedTimestamp - (pointsAgo * 3600_000L)
+                val timestampAtPoint = lastUpdatedTimestamp - (pointsAgo * stepDurationMillis)
                 onScrub(priceAtPoint, timestampAtPoint)
             }
         }
@@ -149,7 +150,7 @@ fun SparklineGraph(
     }
 
     val pointerModifier = if (!isUnavailable) {
-        Modifier.pointerInput(effectivePrices, lastUpdatedTimestamp) {
+        Modifier.pointerInput(effectivePrices, lastUpdatedTimestamp, stepDurationMillis) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val width = size.width.toFloat()

@@ -328,8 +328,8 @@ fun PriceCard(uiState: PriceUiState, onRefresh: () -> Unit) {
     }
 
     val is30dInterval = uiState.changeIntervalLabelResId == R.string.interval_30d
-    val isChartUnavailable = is30dInterval || uiState.sparklinePrices.isEmpty()
-    val showChartOverlay = is30dInterval
+    val isChartUnavailable = uiState.sparklinePrices.isEmpty()
+    val showChartOverlay = isChartUnavailable && !uiState.isLoading
 
     val cardHeight = if (uiState.showSparkline) 260.dp else 200.dp
     val rowVerticalPadding = if (uiState.showSparkline) 4.dp else 12.dp
@@ -489,6 +489,7 @@ fun PriceCard(uiState: PriceUiState, onRefresh: () -> Unit) {
                                     .height(90.dp)
                                     .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 0.dp),
                                 lastUpdatedTimestamp = uiState.lastUpdated,
+                                stepDurationMillis = if (is30dInterval) 4 * 3600_000L else 3600_000L,
                                 onScrub = { price, timestamp ->
                                     scrubbedPrice = price
                                     scrubbedTimestamp = timestamp

@@ -60,6 +60,7 @@ class PriceRepository(private val context: Context) {
             priceChangePercentage7d = mockPercent,
             priceChangePercentage30d = mockPercent,
             sparklineIn7d = PriceData.SparklineData(prices = mockSparklinePrices),
+            sparklineIn30d = PriceData.SparklineData(prices = mockSparklinePrices),
             isMock = true
         )
     }
