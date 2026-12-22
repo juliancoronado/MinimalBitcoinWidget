@@ -54,7 +54,7 @@ abstract class DebugDao {
 }
 
 // --- 3. The Database Singleton ---
-@Database(entities = [DebugLog::class], version = 2)
+@Database(entities = [DebugLog::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun debugDao(): DebugDao
 
