@@ -9,6 +9,7 @@ import android.util.Log
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
@@ -39,6 +40,7 @@ import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 import com.jcoronado.minimalbitcoinwidget.widgets.legacy.getCurrencyInfo
 import com.jcoronado.minimalbitcoinwidget.widgets.legacy.setWidgetViews
 import com.jcoronado.minimalbitcoinwidget.workers.PriceUpdateWorker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -49,6 +51,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 import com.jcoronado.minimalbitcoinwidget.AppDatabase
 import com.jcoronado.minimalbitcoinwidget.DebugDao
@@ -345,6 +348,7 @@ class PriceViewModel @JvmOverloads constructor(
     companion object {
         const val LEGACY_WIDGET_WRAPPER_CLASS = "com.jcoronado.minimalbitcoinwidget.PriceWidget"
         private val migrationMutex = Mutex()
+        private val styleUpdateMutex = Mutex()
 
         /**
          * One-time migration for users upgrading from v3.6/v3.7 who saved global widget styling
@@ -666,19 +670,25 @@ class PriceViewModel @JvmOverloads constructor(
 
         /**
          * Persists styling for a single Glance widget instance and repaints only that widget.
+         *
+         * Composes and pushes [RemoteViews] in-process before returning so configuration
+         * activities ([com.jcoronado.minimalbitcoinwidget.WidgetConfigActivity]) publish the
+         * updated widget prior to `setResult(RESULT_OK)` + `finish()`, avoiding dropped updates
+         * when OEM launchers/freezers (e.g. Samsung One UI) throttle background WorkManager jobs
+         * immediately on activity exit.
          */
         suspend fun updateGlanceWidgetStyle(
             context: Context,
             appWidgetId: Int,
             style: WidgetStyleConfig
-        ): Boolean {
-            val widgetType = resolveWidgetType(context, appWidgetId) ?: return false
+        ): Boolean = styleUpdateMutex.withLock {
+            val widgetType = resolveWidgetType(context, appWidgetId) ?: return@withLock false
             val manager = GlanceAppWidgetManager(context)
             val glanceId = try {
                 manager.getGlanceIdBy(appWidgetId)
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Unable to resolve GlanceId for appWidgetId=$appWidgetId", e)
-                return false
+                return@withLock false
             }
 
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -688,7 +698,7 @@ class PriceViewModel @JvmOverloads constructor(
 
             var needsPriceFetch = false
 
-            updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
+            val updatedState = updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
                 when (currentState) {
                     is PriceWidgetState.Loading -> {
                         when {
@@ -734,10 +744,45 @@ class PriceViewModel @JvmOverloads constructor(
                 }
             }
 
-            when (widgetType) {
-                PreviewWidgetType.PRICE -> PriceWidget().update(context, glanceId)
-                PreviewWidgetType.CHART -> ChartPriceWidget().update(context, glanceId)
+            val widget = when (widgetType) {
+                PreviewWidgetType.PRICE -> PriceWidget()
+                PreviewWidgetType.CHART -> ChartPriceWidget()
             }
+
+            // Compose and push RemoteViews synchronously before returning so WidgetConfigActivity
+            // satisfies the APPWIDGET_CONFIGURE contract prior to finish(). Without this, OEMs
+            // like Samsung One UI can throttle Glance's background SessionWorker as soon as the
+            // activity closes (dropping the update), and Pixel briefly flashes the old style.
+            // Tradeoff: updating the widget immediately before finish() can occasionally cause
+            // Pixel Launcher to fall back from its widget-morph return animation to a plain close
+            // transition, which is acceptable for reliable updates across launchers.
+            try {
+                val appWidgetManager = AppWidgetManager.getInstance(context)
+                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                val remoteViews = withContext(Dispatchers.Main) {
+                    widget.compose(
+                        context = context,
+                        id = glanceId,
+                        options = options,
+                        state = updatedState
+                    )
+                }
+                appWidgetManager.updateAppWidget(appWidgetId, remoteViews)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(
+                    LOG_TAG,
+                    "In-process Glance compose failed for appWidgetId=$appWidgetId; falling back to session update",
+                    e
+                )
+            }
+
+            // Still notify Glance's SessionWorker so any active session (within its 45s idle
+            // window) refreshes its in-memory state instead of reverting on a subsequent resize.
+            // This means a manual Save can trigger two identical updateAppWidget() calls, which
+            // is harmless and keeps us on 100% public Glance APIs.
+            widget.update(context, glanceId)
 
             if (needsPriceFetch) {
                 PriceUpdateWorker.enqueue(context)
@@ -745,7 +790,7 @@ class PriceViewModel @JvmOverloads constructor(
                     .enqueue(OneTimeWorkRequestBuilder<PriceUpdateWorker>().build())
             }
 
-            return true
+            return@withLock true
         }
 
         /**
