@@ -15,7 +15,7 @@ Date Format: YYYY-MM-DD
 
 ---
 
-## [3.8.0] - 2026-12-18
+## [3.8.0] - [DATE]
 
 ### Added
 
@@ -35,7 +35,7 @@ Date Format: YYYY-MM-DD
 - Fixed loading flash when opening the Your Widgets hub by caching placed widgets in `AppNavigation`.
 - Fixed System Default font rendering in widget previews by resolving the `Theme.DeviceDefault` typeface.
 
-## [3.7.0] - 2026-12-12
+## [3.7.0] - 2026-12-26
 
 ### Changed
 
