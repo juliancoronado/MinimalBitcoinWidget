@@ -4,25 +4,20 @@
 
 A minimal, open-source Bitcoin price widget for your Android home screen. Track the price of Bitcoin in your preferred currency with clean, customizable widgets and price trend charts.
 
-<a href='https://play.google.com/store/apps/details?id=com.jcoronado.minimalbitcoinwidget&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' width="250"/></a>
+<a href='https://play.google.com/store/apps/details?id=com.jcoronado.minimalbitcoinwidget&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' width="200"/></a>
 
 _Google Play and the Google Play logo are trademarks of Google LLC._
 
 ## Features
 
-- **Price Tracking**: CDN-cached Bitcoin price updates powered by CoinGecko. Prices are updated periodically rather than in real time. Responses are cached for up to 30 minutes on the backend proxy and locally in the app to respect API rate limits.
-- **Home Screen Widgets**: Two modern widgets built with Jetpack Glance—a compact **Price Widget** and a 2x2 **Chart Widget** featuring a sparkline trendline and dashed reference baseline—plus a legacy widget option for broader device compatibility (retiring soon), with automatic cache-backed refreshes on app updates.
-- **Interactive Sparkline Chart**: Clean trend visualization on the dashboard with smooth curves, dynamic scaling, touch scrubbing with haptic feedback to inspect historical prices and timestamps, tap-to-replay entrance animation, and a toggleable display.
-- **Widget Customization**: Dedicated customization screen with live swipeable previews for both Price and Chart widgets. Personalize widget font (Google Sans Flex vs. System Default), price size (Small, Default, Large), color style (Dynamic vs. Solid), and theme (System, Light, or Dark).
-- **Quick Widget Pinning**: In-app "Add to Home Screen" bottom sheet picker to choose and pin either the Price Widget or Chart Widget with a single tap.
-- **Animated Price Updates**: Engaging per-digit directional slide animations on price updates and while scrubbing the chart.
-- **Multiple Currencies**: Track prices in USD, GBP, JPY, EUR, CAD, MXN, AUD, and BRL with locale-aware currency symbol formatting.
-- **Customizable Timeframes**: Choose to display price change percentages for 24 hours, 7 days, or 30 days.
-- **Configurable Refresh Rates**: Tailor background update frequency with 1, 4, or 8-hour refresh intervals.
-- **Material Design 3 Expressive**: Clean and modern UI using the latest Material 3 Expressive components and Material You dynamic theming (Android 12+).
-- **Multi-Language Localization**: Localized across 9 language and regional variants (English, Spanish, German, French, Italian, Portuguese (PT & BR), and Turkish).
-- **Developer Tools**: Integrated developer options with a Mock UI simulator to preview custom prices, currencies, and widget layouts without hitting network limits, plus local activity logs.
-- **Privacy-Focused**: 100% open-source, no ads, no trackers, and no unnecessary permissions.
+- **Home Screen Widgets**: Two Jetpack Glance widgets—a compact **Price Widget** and a 2x2 **Chart Widget** with a sparkline and reference baseline—pinned in one tap from the app (plus a legacy widget option).
+- **Per-Widget Customization**: Style each widget independently from the **Your Widgets** hub or your launcher with animated live previews—customize font, price size, color style (Dynamic, Solid, or Transparent), and theme.
+- **Interactive Price Chart**: Scrub along the dashboard sparkline with haptic feedback and animated digit transitions to inspect historical prices and timestamps across **24H, 7D, and 30D** timeframes.
+- **Global Currencies**: Track BTC in USD, GBP, JPY, EUR, CAD, MXN, AUD, and BRL with locale-aware formatting.
+- **Battery-Friendly Updates**: CDN-cached CoinGecko pricing with configurable 1, 4, or 8-hour WorkManager refresh intervals to minimize battery and API usage.
+- **Material 3 Expressive**: Modern Jetpack Compose UI with Material You dynamic theming (Android 12+) and predictive back navigation.
+- **Localized**: Available in 9 language and regional variants (EN, ES, DE, FR, IT, PT-PT, PT-BR, TR).
+- **Open-Source & Private**: 100% GPL v3 open-source with zero ads, zero trackers, and built-in developer tools (Mock UI simulator & local logs).
 
 ## Screenshots
 
@@ -62,7 +57,7 @@ If you have a suggestion that would make this better, please fork the repo and c
 
 1.  Fork the Project
 2.  Create your Feature Branch (`git checkout -b feature/my-new-feature`)
-3.  Commit your Changes (`git commit -m '''Add some my-new-feature'''`)
+3.  Commit your Changes (`git commit -m 'Add some my-new-feature'`)
 4.  Push to the Branch (`git push origin feature/my-new-feature`)
 5.  Open a Pull Request
 
