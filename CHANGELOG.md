@@ -32,7 +32,6 @@ Date Format: YYYY-MM-DD
 
 ### Fixed
 
-- Fixed loading flash when opening the Your Widgets hub by caching placed widgets in `AppNavigation`.
 - Fixed System Default font rendering in widget previews by resolving the `Theme.DeviceDefault` typeface.
 
 ## [3.7.0] - 2026-12-26
