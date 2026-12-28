@@ -67,6 +67,7 @@
     <string name="widget_colors_dynamic">Dynamic</string>
     <string name="widget_colors_solid">Solid</string>
     <string name="widget_colors_transparent">Transparent</string>
+    <string name="widget_background">Background</string>
     <string name="widget_theme">Theme</string>
     <string name="widget_theme_system">System Default</string>
     <string name="widget_theme_light">Light</string>

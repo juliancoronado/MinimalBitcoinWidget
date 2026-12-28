@@ -34,7 +34,13 @@ object GlanceColorScheme {
         surfaceContainer = Color.White,
         secondary = Color(0xFF44474E),
         primary = Color(0xFF00875A),
-        error = Color(0xFFDE350B)
+        primaryContainer = Color(0xFFD3F2E5),
+        onPrimaryContainer = Color(0xFF004D32),
+        error = Color(0xFFDE350B),
+        errorContainer = Color(0xFFFFDAD2),
+        onErrorContainer = Color(0xFF7A1700),
+        surfaceVariant = Color(0xFFE6E8EE),
+        onSurfaceVariant = Color(0xFF44474E)
     )
 
     val solidDarkScheme: ColorScheme = darkColorScheme(
@@ -43,21 +49,48 @@ object GlanceColorScheme {
         surfaceContainer = Color.Black,
         secondary = Color(0xFFC4C6D0),
         primary = Color(0xFF36B37E),
-        error = Color(0xFFFF5630)
+        primaryContainer = Color(0xFF0A3D29),
+        onPrimaryContainer = Color(0xFF7CE8B7),
+        error = Color(0xFFFF5630),
+        errorContainer = Color(0xFF5C1504),
+        onErrorContainer = Color(0xFFFFB4A1),
+        surfaceVariant = Color(0xFF2B2D33),
+        onSurfaceVariant = Color(0xFFC4C6D0)
     )
 
     val solidLightColors = ColorProviders(light = solidLightScheme, dark = solidLightScheme)
     val solidDarkColors = ColorProviders(light = solidDarkScheme, dark = solidDarkScheme)
     val solidSystemColors = ColorProviders(light = solidLightScheme, dark = solidDarkScheme)
 
-    val transparentLightTextScheme: ColorScheme = solidDarkScheme.copy(
+    val transparentSolidLightTextScheme: ColorScheme = solidDarkScheme.copy(
         secondary = Color.White
     )
-    val transparentDarkTextScheme: ColorScheme = solidLightScheme.copy(
+    val transparentSolidDarkTextScheme: ColorScheme = solidLightScheme.copy(
         secondary = Color.Black
     )
-    val transparentLightTextColors = ColorProviders(light = transparentLightTextScheme, dark = transparentLightTextScheme)
-    val transparentDarkTextColors = ColorProviders(light = transparentDarkTextScheme, dark = transparentDarkTextScheme)
+    val transparentSolidLightTextColors = ColorProviders(
+        light = transparentSolidLightTextScheme,
+        dark = transparentSolidLightTextScheme
+    )
+    val transparentSolidDarkTextColors = ColorProviders(
+        light = transparentSolidDarkTextScheme,
+        dark = transparentSolidDarkTextScheme
+    )
+
+    val transparentDynamicFallbackLightTextScheme: ColorScheme = darkScheme.copy(
+        secondary = darkScheme.onSurface
+    )
+    val transparentDynamicFallbackDarkTextScheme: ColorScheme = lightScheme.copy(
+        secondary = lightScheme.onSurface
+    )
+    val transparentDynamicFallbackLightTextColors = ColorProviders(
+        light = transparentDynamicFallbackLightTextScheme,
+        dark = transparentDynamicFallbackLightTextScheme
+    )
+    val transparentDynamicFallbackDarkTextColors = ColorProviders(
+        light = transparentDynamicFallbackDarkTextScheme,
+        dark = transparentDynamicFallbackDarkTextScheme
+    )
 
     val defaultLightColors = ColorProviders(light = lightScheme, dark = lightScheme)
     val defaultDarkColors = ColorProviders(light = darkScheme, dark = darkScheme)
@@ -68,12 +101,14 @@ object GlanceColorScheme {
     val solidSystemBackground = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF000000))
 
     @SuppressLint("RestrictedApi")
-    val dynamicLightColors = colorProviders(
+    private fun buildDynamicLightColors(
+        secondaryRes: Int = R.color.widget_dynamic_light_secondary
+    ) = colorProviders(
         primary = ResourceColorProvider(R.color.widget_dynamic_light_primary),
         onPrimary = ResourceColorProvider(R.color.widget_dynamic_light_on_primary),
         primaryContainer = ResourceColorProvider(R.color.widget_dynamic_light_primary_container),
         onPrimaryContainer = ResourceColorProvider(R.color.widget_dynamic_light_on_primary_container),
-        secondary = ResourceColorProvider(R.color.widget_dynamic_light_secondary),
+        secondary = ResourceColorProvider(secondaryRes),
         onSecondary = ResourceColorProvider(R.color.widget_dynamic_light_on_secondary),
         secondaryContainer = ResourceColorProvider(R.color.widget_dynamic_light_secondary_container),
         onSecondaryContainer = ResourceColorProvider(R.color.widget_dynamic_light_on_secondary_container),
@@ -99,12 +134,14 @@ object GlanceColorScheme {
     )
 
     @SuppressLint("RestrictedApi")
-    val dynamicDarkColors = colorProviders(
+    private fun buildDynamicDarkColors(
+        secondaryRes: Int = R.color.widget_dynamic_dark_secondary
+    ) = colorProviders(
         primary = ResourceColorProvider(R.color.widget_dynamic_dark_primary),
         onPrimary = ResourceColorProvider(R.color.widget_dynamic_dark_on_primary),
         primaryContainer = ResourceColorProvider(R.color.widget_dynamic_dark_primary_container),
         onPrimaryContainer = ResourceColorProvider(R.color.widget_dynamic_dark_on_primary_container),
-        secondary = ResourceColorProvider(R.color.widget_dynamic_dark_secondary),
+        secondary = ResourceColorProvider(secondaryRes),
         onSecondary = ResourceColorProvider(R.color.widget_dynamic_dark_on_secondary),
         secondaryContainer = ResourceColorProvider(R.color.widget_dynamic_dark_secondary_container),
         onSecondaryContainer = ResourceColorProvider(R.color.widget_dynamic_dark_on_secondary_container),
@@ -129,22 +166,50 @@ object GlanceColorScheme {
         widgetBackground = ResourceColorProvider(R.color.widget_dynamic_dark_widget_background),
     )
 
+    val dynamicLightColors = buildDynamicLightColors()
+    val dynamicDarkColors = buildDynamicDarkColors()
+    val transparentDynamicDarkTextColors = buildDynamicLightColors(
+        secondaryRes = R.color.widget_dynamic_light_on_surface
+    )
+    val transparentDynamicLightTextColors = buildDynamicDarkColors(
+        secondaryRes = R.color.widget_dynamic_dark_on_surface
+    )
+
     /**
      * Resolves the appropriate [ColorProviders] based on [WidgetColorStyle], [WidgetTheme],
-     * and [WidgetTransparentTextColor].
+     * [transparentBackground], and [WidgetTransparentTextColor].
      */
     @Composable
     fun colorsFor(
         context: Context,
         colorStyle: WidgetColorStyle,
         widgetTheme: WidgetTheme,
+        transparentBackground: Boolean = false,
         transparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT
     ): GlanceColorProviders {
-        return when (colorStyle) {
-            WidgetColorStyle.TRANSPARENT -> when (transparentTextColor) {
-                WidgetTransparentTextColor.LIGHT -> transparentLightTextColors
-                WidgetTransparentTextColor.DARK -> transparentDarkTextColors
+        if (transparentBackground) {
+            return when (colorStyle) {
+                WidgetColorStyle.SOLID -> when (transparentTextColor) {
+                    WidgetTransparentTextColor.LIGHT -> transparentSolidLightTextColors
+                    WidgetTransparentTextColor.DARK -> transparentSolidDarkTextColors
+                }
+                WidgetColorStyle.DYNAMIC -> {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        when (transparentTextColor) {
+                            WidgetTransparentTextColor.LIGHT -> transparentDynamicLightTextColors
+                            WidgetTransparentTextColor.DARK -> transparentDynamicDarkTextColors
+                        }
+                    } else {
+                        when (transparentTextColor) {
+                            WidgetTransparentTextColor.LIGHT -> transparentDynamicFallbackLightTextColors
+                            WidgetTransparentTextColor.DARK -> transparentDynamicFallbackDarkTextColors
+                        }
+                    }
+                }
             }
+        }
+
+        return when (colorStyle) {
             WidgetColorStyle.SOLID -> when (widgetTheme) {
                 WidgetTheme.LIGHT -> solidLightColors
                 WidgetTheme.DARK -> solidDarkColors
@@ -180,16 +245,17 @@ object GlanceColorScheme {
 
     /**
      * Applies the appropriate background modifier based on [WidgetColorStyle], [WidgetTheme],
-     * and system corner radius support.
+     * [transparentBackground], and system corner radius support.
      */
     @Composable
     fun applyBackground(
         modifier: GlanceModifier,
         colorStyle: WidgetColorStyle,
         widgetTheme: WidgetTheme,
+        transparentBackground: Boolean = false,
         systemCornerRadiusDefined: Boolean
     ): GlanceModifier {
-        if (colorStyle == WidgetColorStyle.TRANSPARENT) {
+        if (transparentBackground) {
             return modifier.background(Color.Transparent)
         }
 
@@ -207,7 +273,6 @@ object GlanceColorScheme {
                 WidgetColorStyle.DYNAMIC -> {
                     modifier.background(GlanceTheme.colors.widgetBackground)
                 }
-                WidgetColorStyle.TRANSPARENT -> modifier.background(Color.Transparent)
             }
         }
 
@@ -229,7 +294,6 @@ object GlanceColorScheme {
             WidgetColorStyle.DYNAMIC -> {
                 if (isNight) R.drawable.glance_widget_bg_dynamic_dark else R.drawable.glance_widget_bg_dynamic_light
             }
-            WidgetColorStyle.TRANSPARENT -> return modifier.background(Color.Transparent)
         }
 
         return modifier.background(ImageProvider(bgDrawable))

@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -89,6 +90,7 @@ fun CustomizeWidgetScreen(
     currentPriceSize: WidgetPriceSize = WidgetPriceSize.DEFAULT,
     currentColorStyle: WidgetColorStyle = WidgetColorStyle.DYNAMIC,
     currentTheme: WidgetTheme = WidgetTheme.SYSTEM,
+    currentTransparentBackground: Boolean = false,
     currentTransparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT,
     price: Double,
     percentageChange: Double,
@@ -105,6 +107,7 @@ fun CustomizeWidgetScreen(
     var selectedPriceSize by remember(currentPriceSize) { mutableStateOf(currentPriceSize) }
     var selectedColorStyle by remember(currentColorStyle) { mutableStateOf(currentColorStyle) }
     var selectedTheme by remember(currentTheme) { mutableStateOf(currentTheme) }
+    var selectedTransparentBackground by remember(currentTransparentBackground) { mutableStateOf(currentTransparentBackground) }
     var selectedTransparentTextColor by remember(currentTransparentTextColor) { mutableStateOf(currentTransparentTextColor) }
 
     val selectedStyle = WidgetStyleConfig.fromEnums(
@@ -112,6 +115,7 @@ fun CustomizeWidgetScreen(
         priceSize = selectedPriceSize,
         colorStyle = selectedColorStyle,
         theme = selectedTheme,
+        transparentBackground = selectedTransparentBackground,
         transparentTextColor = selectedTransparentTextColor
     )
 
@@ -151,6 +155,7 @@ fun CustomizeWidgetScreen(
                             selectedPriceSize = WidgetPriceSize.DEFAULT
                             selectedColorStyle = WidgetColorStyle.DEFAULT
                             selectedTheme = WidgetTheme.DEFAULT
+                            selectedTransparentBackground = false
                             selectedTransparentTextColor = WidgetTransparentTextColor.DEFAULT
                         },
                         enabled = !isDefault
@@ -188,7 +193,7 @@ fun CustomizeWidgetScreen(
                     top = true
                 )
 
-                val isTransparent = selectedColorStyle == WidgetColorStyle.TRANSPARENT
+                val isTransparent = selectedTransparentBackground
                 val isDarkWallpaper = selectedTransparentTextColor == WidgetTransparentTextColor.LIGHT
                 val previewStageShape = ListItemDefaults.segmentedShapes(index = 0, count = 1).shape
 
@@ -216,6 +221,7 @@ fun CustomizeWidgetScreen(
                             selectedPriceSize = selectedPriceSize,
                             selectedColorStyle = selectedColorStyle,
                             selectedTheme = selectedTheme,
+                            selectedTransparentBackground = selectedTransparentBackground,
                             selectedTransparentTextColor = selectedTransparentTextColor,
                             price = if (price > 0.0) price else AppConstants.PREVIEW_PLACEHOLDER_PRICE,
                             percentageChange = if (price > 0.0) percentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
@@ -349,7 +355,38 @@ fun CustomizeWidgetScreen(
                     }
                 }
 
-                if (selectedColorStyle == WidgetColorStyle.TRANSPARENT) {
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    SectionHeader(
+                        title = stringResource(R.string.widget_background)
+                    )
+
+                    SegmentedListItem(
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            selectedTransparentBackground = !selectedTransparentBackground
+                        },
+                        colors = colors,
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = 0,
+                            count = 1
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = {
+                            Text(
+                                text = stringResource(R.string.widget_colors_transparent),
+                                fontWeight = FontWeight.Medium
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = selectedTransparentBackground,
+                                onCheckedChange = null
+                            )
+                        }
+                    )
+                }
+
+                if (selectedTransparentBackground) {
                     val textColorEntries = WidgetTransparentTextColor.entries
 
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -558,6 +595,7 @@ internal fun GlanceWidgetPreviewCard(
     selectedPriceSize: WidgetPriceSize,
     selectedColorStyle: WidgetColorStyle,
     selectedTheme: WidgetTheme,
+    selectedTransparentBackground: Boolean = false,
     selectedTransparentTextColor: WidgetTransparentTextColor,
     price: Double,
     percentageChange: Double,
@@ -590,7 +628,7 @@ internal fun GlanceWidgetPreviewCard(
         PreviewWidgetType.CHART -> DpSize(CHART_PREVIEW_WIDTH, CHART_PREVIEW_HEIGHT)
     }
 
-    val isTransparent = selectedColorStyle == WidgetColorStyle.TRANSPARENT
+    val isTransparent = selectedTransparentBackground
     val transparentBorderAlpha by animateFloatAsState(
         targetValue = if (isTransparent) 1f else 0f,
         animationSpec = tween(durationMillis = 250),
@@ -623,6 +661,7 @@ internal fun GlanceWidgetPreviewCard(
                 selectedPriceSize = selectedPriceSize,
                 selectedColorStyle = selectedColorStyle,
                 selectedTheme = selectedTheme,
+                selectedTransparentBackground = selectedTransparentBackground,
                 selectedTransparentTextColor = selectedTransparentTextColor,
                 price = price,
                 percentageChange = percentageChange,

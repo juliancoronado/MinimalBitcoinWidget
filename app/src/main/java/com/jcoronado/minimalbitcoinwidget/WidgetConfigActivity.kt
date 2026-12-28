@@ -124,6 +124,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         currentPriceSize = info.style.priceSize,
                         currentColorStyle = info.style.colorStyle,
                         currentTheme = info.style.theme,
+                        currentTransparentBackground = info.style.transparentBackground,
                         currentTransparentTextColor = info.style.transparentTextColor,
                         price = data.price,
                         percentageChange = data.percentageChange,

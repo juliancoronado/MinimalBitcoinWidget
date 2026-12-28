@@ -374,6 +374,7 @@ fun AppNavigation() {
                                 currentPriceSize = info.style.priceSize,
                                 currentColorStyle = info.style.colorStyle,
                                 currentTheme = info.style.theme,
+                                currentTransparentBackground = info.style.transparentBackground,
                                 currentTransparentTextColor = info.style.transparentTextColor,
                                 price = uiState.price,
                                 percentageChange = uiState.percentageChange,

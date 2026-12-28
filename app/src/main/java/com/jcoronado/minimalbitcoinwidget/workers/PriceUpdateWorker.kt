@@ -118,6 +118,7 @@ class PriceUpdateWorker(
                     priceSizeKey = style.priceSizeKey,
                     colorStyleKey = style.colorStyleKey,
                     themeKey = style.themeKey,
+                    transparentBackground = style.transparentBackground,
                     transparentTextColorKey = style.transparentTextColorKey
                 )
             }
