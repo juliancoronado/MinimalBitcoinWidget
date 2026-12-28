@@ -139,7 +139,7 @@ private fun PlacedWidgetHubCard(
     onClick: () -> Unit
 ) {
     val style = widgetInfo.style
-    val isTransparent = style.colorStyle == WidgetColorStyle.TRANSPARENT
+    val isTransparent = style.transparentBackground
     val isDarkWallpaper = style.transparentTextColor == WidgetTransparentTextColor.LIGHT
 
     Surface(
@@ -175,6 +175,7 @@ private fun PlacedWidgetHubCard(
                         selectedPriceSize = style.priceSize,
                         selectedColorStyle = style.colorStyle,
                         selectedTheme = style.theme,
+                        selectedTransparentBackground = style.transparentBackground,
                         selectedTransparentTextColor = style.transparentTextColor,
                         price = if (price > 0.0) price else AppConstants.PREVIEW_PLACEHOLDER_PRICE,
                         percentageChange = if (price > 0.0) percentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
@@ -228,7 +229,8 @@ private fun formatWidgetStyleSummary(style: WidgetStyleConfig): String {
 
     val parts = buildList {
         add(stringResource(style.colorStyle.labelResId))
-        if (style.colorStyle == WidgetColorStyle.TRANSPARENT) {
+        if (style.transparentBackground) {
+            add(stringResource(R.string.widget_colors_transparent))
             add(stringResource(style.transparentTextColor.labelResId))
         } else {
             add(stringResource(style.theme.labelResId))

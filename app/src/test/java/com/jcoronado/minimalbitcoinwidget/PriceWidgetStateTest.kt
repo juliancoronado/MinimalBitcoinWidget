@@ -26,8 +26,9 @@ class PriceWidgetStateTest {
             currency = "eur",
             fontKey = WidgetFont.SYSTEM_DEFAULT.key,
             priceSizeKey = WidgetPriceSize.LARGE.key,
-            colorStyleKey = WidgetColorStyle.TRANSPARENT.key,
+            colorStyleKey = WidgetColorStyle.DYNAMIC.key,
             themeKey = WidgetTheme.DARK.key,
+            transparentBackground = true,
             transparentTextColorKey = WidgetTransparentTextColor.DARK.key,
             sparklinePrices = listOf(91000.0, 93000.0, 94500.50)
         )
@@ -39,7 +40,8 @@ class PriceWidgetStateTest {
         )
 
         assertEquals(original, restored)
-        assertEquals(WidgetColorStyle.TRANSPARENT, restored.styleConfig().colorStyle)
+        assertEquals(WidgetColorStyle.DYNAMIC, restored.styleConfig().colorStyle)
+        assertTrue(restored.styleConfig().transparentBackground)
         assertEquals(WidgetTransparentTextColor.DARK, restored.styleConfig().transparentTextColor)
     }
 
@@ -121,8 +123,9 @@ class PriceWidgetStateTest {
         val newStyle = WidgetStyleConfig.fromEnums(
             font = WidgetFont.SYSTEM_DEFAULT,
             priceSize = WidgetPriceSize.LARGE,
-            colorStyle = WidgetColorStyle.TRANSPARENT,
+            colorStyle = WidgetColorStyle.SOLID,
             theme = WidgetTheme.LIGHT,
+            transparentBackground = true,
             transparentTextColor = WidgetTransparentTextColor.DARK
         )
 

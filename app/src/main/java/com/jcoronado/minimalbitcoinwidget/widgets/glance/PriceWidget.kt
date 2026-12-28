@@ -122,9 +122,16 @@ class PriceWidget : GlanceAppWidget() {
 
         val colorStyle = style.colorStyle
         val widgetTheme = style.theme
+        val transparentBackground = style.transparentBackground
         val transparentTextColor = style.transparentTextColor
 
-        val colorProviders = GlanceColorScheme.colorsFor(context, colorStyle, widgetTheme, transparentTextColor)
+        val colorProviders = GlanceColorScheme.colorsFor(
+            context = context,
+            colorStyle = colorStyle,
+            widgetTheme = widgetTheme,
+            transparentBackground = transparentBackground,
+            transparentTextColor = transparentTextColor
+        )
 
         GlanceTheme(colors = colorProviders) {
             val systemCornerRadiusDefined = LocalContext.current.resources
@@ -135,6 +142,7 @@ class PriceWidget : GlanceAppWidget() {
                 modifier = backgroundModifier,
                 colorStyle = colorStyle,
                 widgetTheme = widgetTheme,
+                transparentBackground = transparentBackground,
                 systemCornerRadiusDefined = systemCornerRadiusDefined
             )
 

@@ -8,8 +8,7 @@ enum class WidgetColorStyle(
     @StringRes val labelResId: Int
 ) {
     DYNAMIC("dynamic", R.string.widget_colors_dynamic),
-    SOLID("solid", R.string.widget_colors_solid),
-    TRANSPARENT("transparent", R.string.widget_colors_transparent);
+    SOLID("solid", R.string.widget_colors_solid);
 
     companion object {
         val DEFAULT = DYNAMIC

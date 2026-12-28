@@ -142,7 +142,6 @@ class WidgetBitmapUtilsTest {
     fun `WidgetColorStyle fromKey returns expected values and fallback`() {
         assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.DYNAMIC, com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.fromKey("dynamic"))
         assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.SOLID, com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.fromKey("solid"))
-        assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.TRANSPARENT, com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.fromKey("transparent"))
         assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.DYNAMIC, com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.fromKey("unknown"))
         assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.DYNAMIC, com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle.fromKey(null))
     }

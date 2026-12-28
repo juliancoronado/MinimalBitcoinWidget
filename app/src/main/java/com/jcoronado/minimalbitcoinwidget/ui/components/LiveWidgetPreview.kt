@@ -182,6 +182,7 @@ internal fun LiveWidgetPreview(
     selectedPriceSize: WidgetPriceSize,
     selectedColorStyle: WidgetColorStyle,
     selectedTheme: WidgetTheme,
+    selectedTransparentBackground: Boolean = false,
     selectedTransparentTextColor: WidgetTransparentTextColor,
     price: Double,
     percentageChange: Double,
@@ -193,6 +194,7 @@ internal fun LiveWidgetPreview(
     val targetPalette = resolvePreviewPalette(
         colorStyle = selectedColorStyle,
         widgetTheme = selectedTheme,
+        transparentBackground = selectedTransparentBackground,
         transparentTextColor = selectedTransparentTextColor
     )
     val palette = animatePreviewPalette(targetPalette)
@@ -246,6 +248,7 @@ internal fun LiveWidgetPreview(
 private fun resolvePreviewPalette(
     colorStyle: WidgetColorStyle,
     widgetTheme: WidgetTheme,
+    transparentBackground: Boolean,
     transparentTextColor: WidgetTransparentTextColor
 ): PreviewWidgetPalette {
     val isSystemDark = isSystemInDarkTheme()
@@ -254,95 +257,106 @@ private fun resolvePreviewPalette(
         WidgetTheme.DARK -> true
         WidgetTheme.SYSTEM -> isSystemDark
     }
+    val useLightElements = transparentTextColor == WidgetTransparentTextColor.LIGHT
 
     return when (colorStyle) {
-        WidgetColorStyle.TRANSPARENT -> {
-            val scheme = when (transparentTextColor) {
-                WidgetTransparentTextColor.LIGHT -> GlanceColorScheme.transparentLightTextScheme
-                WidgetTransparentTextColor.DARK -> GlanceColorScheme.transparentDarkTextScheme
-            }
-            PreviewWidgetPalette(
-                widgetBackground = Color.Transparent,
-                onSurface = scheme.onSurface,
-                secondary = scheme.secondary,
-                primary = scheme.primary,
-                error = scheme.error,
-                primaryContainer = scheme.primaryContainer,
-                onPrimaryContainer = scheme.onPrimaryContainer,
-                errorContainer = scheme.errorContainer,
-                onErrorContainer = scheme.onErrorContainer,
-                surfaceVariant = scheme.surfaceVariant,
-                onSurfaceVariant = scheme.onSurfaceVariant
-            )
-        }
         WidgetColorStyle.SOLID -> {
-            val scheme = if (isDarkTheme) GlanceColorScheme.solidDarkScheme else GlanceColorScheme.solidLightScheme
-            PreviewWidgetPalette(
-                widgetBackground = if (isDarkTheme) Color.Black else Color.White,
-                onSurface = scheme.onSurface,
-                secondary = scheme.secondary,
-                primary = scheme.primary,
-                error = scheme.error,
-                primaryContainer = scheme.primaryContainer,
-                onPrimaryContainer = scheme.onPrimaryContainer,
-                errorContainer = scheme.errorContainer,
-                onErrorContainer = scheme.onErrorContainer,
-                surfaceVariant = scheme.surfaceVariant,
-                onSurfaceVariant = scheme.onSurfaceVariant
-            )
-        }
-        WidgetColorStyle.DYNAMIC -> {
-            if (Build.VERSION.SDK_INT >= 31) {
-                if (isDarkTheme) {
-                    PreviewWidgetPalette(
-                        widgetBackground = colorResource(R.color.widget_dynamic_dark_widget_background),
-                        onSurface = colorResource(R.color.widget_dynamic_dark_on_surface),
-                        secondary = colorResource(R.color.widget_dynamic_dark_secondary),
-                        primary = colorResource(R.color.widget_dynamic_dark_primary),
-                        error = colorResource(R.color.widget_dynamic_dark_error),
-                        primaryContainer = colorResource(R.color.widget_dynamic_dark_primary_container),
-                        onPrimaryContainer = colorResource(R.color.widget_dynamic_dark_on_primary_container),
-                        errorContainer = colorResource(R.color.widget_dynamic_dark_error_container),
-                        onErrorContainer = colorResource(R.color.widget_dynamic_dark_on_error_container),
-                        surfaceVariant = colorResource(R.color.widget_dynamic_dark_surface_variant),
-                        onSurfaceVariant = colorResource(R.color.widget_dynamic_dark_on_surface_variant)
-                    )
+            val scheme = if (transparentBackground) {
+                if (useLightElements) {
+                    GlanceColorScheme.transparentSolidLightTextScheme
                 } else {
-                    PreviewWidgetPalette(
-                        widgetBackground = colorResource(R.color.widget_dynamic_light_widget_background),
-                        onSurface = colorResource(R.color.widget_dynamic_light_on_surface),
-                        secondary = colorResource(R.color.widget_dynamic_light_secondary),
-                        primary = colorResource(R.color.widget_dynamic_light_primary),
-                        error = colorResource(R.color.widget_dynamic_light_error),
-                        primaryContainer = colorResource(R.color.widget_dynamic_light_primary_container),
-                        onPrimaryContainer = colorResource(R.color.widget_dynamic_light_on_primary_container),
-                        errorContainer = colorResource(R.color.widget_dynamic_light_error_container),
-                        onErrorContainer = colorResource(R.color.widget_dynamic_light_on_error_container),
-                        surfaceVariant = colorResource(R.color.widget_dynamic_light_surface_variant),
-                        onSurfaceVariant = colorResource(R.color.widget_dynamic_light_on_surface_variant)
-                    )
+                    GlanceColorScheme.transparentSolidDarkTextScheme
                 }
             } else {
-                val scheme = if (isDarkTheme) darkScheme else lightScheme
-                PreviewWidgetPalette(
-                    widgetBackground = colorResource(
-                        if (isDarkTheme) R.color.widget_dynamic_dark_widget_background
-                        else R.color.widget_dynamic_light_widget_background
-                    ),
-                    onSurface = scheme.onSurface,
-                    secondary = scheme.secondary,
-                    primary = scheme.primary,
-                    error = scheme.error,
-                    primaryContainer = scheme.primaryContainer,
-                    onPrimaryContainer = scheme.onPrimaryContainer,
-                    errorContainer = scheme.errorContainer,
-                    onErrorContainer = scheme.onErrorContainer,
-                    surfaceVariant = scheme.surfaceVariant,
-                    onSurfaceVariant = scheme.onSurfaceVariant
-                )
+                if (isDarkTheme) GlanceColorScheme.solidDarkScheme else GlanceColorScheme.solidLightScheme
             }
+            PreviewWidgetPalette(
+                widgetBackground = when {
+                    transparentBackground -> Color.Transparent
+                    isDarkTheme -> Color.Black
+                    else -> Color.White
+                },
+                onSurface = scheme.onSurface,
+                secondary = scheme.secondary,
+                primary = scheme.primary,
+                error = scheme.error,
+                primaryContainer = scheme.primaryContainer,
+                onPrimaryContainer = scheme.onPrimaryContainer,
+                errorContainer = scheme.errorContainer,
+                onErrorContainer = scheme.onErrorContainer,
+                surfaceVariant = scheme.surfaceVariant,
+                onSurfaceVariant = scheme.onSurfaceVariant
+            )
+        }
+        WidgetColorStyle.DYNAMIC -> dynamicPreviewPalette(
+            isDark = if (transparentBackground) useLightElements else isDarkTheme,
+            transparentBackground = transparentBackground,
+            highContrastSecondary = transparentBackground
+        )
+    }
+}
+
+@Composable
+private fun dynamicPreviewPalette(
+    isDark: Boolean,
+    transparentBackground: Boolean,
+    highContrastSecondary: Boolean
+): PreviewWidgetPalette {
+    if (Build.VERSION.SDK_INT >= 31) {
+        return if (isDark) {
+            val onSurface = colorResource(R.color.widget_dynamic_dark_on_surface)
+            PreviewWidgetPalette(
+                widgetBackground = if (transparentBackground) Color.Transparent else colorResource(R.color.widget_dynamic_dark_widget_background),
+                onSurface = onSurface,
+                secondary = if (highContrastSecondary) onSurface else colorResource(R.color.widget_dynamic_dark_secondary),
+                primary = colorResource(R.color.widget_dynamic_dark_primary),
+                error = colorResource(R.color.widget_dynamic_dark_error),
+                primaryContainer = colorResource(R.color.widget_dynamic_dark_primary_container),
+                onPrimaryContainer = colorResource(R.color.widget_dynamic_dark_on_primary_container),
+                errorContainer = colorResource(R.color.widget_dynamic_dark_error_container),
+                onErrorContainer = colorResource(R.color.widget_dynamic_dark_on_error_container),
+                surfaceVariant = colorResource(R.color.widget_dynamic_dark_surface_variant),
+                onSurfaceVariant = colorResource(R.color.widget_dynamic_dark_on_surface_variant)
+            )
+        } else {
+            val onSurface = colorResource(R.color.widget_dynamic_light_on_surface)
+            PreviewWidgetPalette(
+                widgetBackground = if (transparentBackground) Color.Transparent else colorResource(R.color.widget_dynamic_light_widget_background),
+                onSurface = onSurface,
+                secondary = if (highContrastSecondary) onSurface else colorResource(R.color.widget_dynamic_light_secondary),
+                primary = colorResource(R.color.widget_dynamic_light_primary),
+                error = colorResource(R.color.widget_dynamic_light_error),
+                primaryContainer = colorResource(R.color.widget_dynamic_light_primary_container),
+                onPrimaryContainer = colorResource(R.color.widget_dynamic_light_on_primary_container),
+                errorContainer = colorResource(R.color.widget_dynamic_light_error_container),
+                onErrorContainer = colorResource(R.color.widget_dynamic_light_on_error_container),
+                surfaceVariant = colorResource(R.color.widget_dynamic_light_surface_variant),
+                onSurfaceVariant = colorResource(R.color.widget_dynamic_light_on_surface_variant)
+            )
         }
     }
+
+    val scheme = if (isDark) darkScheme else lightScheme
+    return PreviewWidgetPalette(
+        widgetBackground = if (transparentBackground) {
+            Color.Transparent
+        } else {
+            colorResource(
+                if (isDark) R.color.widget_dynamic_dark_widget_background
+                else R.color.widget_dynamic_light_widget_background
+            )
+        },
+        onSurface = scheme.onSurface,
+        secondary = if (highContrastSecondary) scheme.onSurface else scheme.secondary,
+        primary = scheme.primary,
+        error = scheme.error,
+        primaryContainer = scheme.primaryContainer,
+        onPrimaryContainer = scheme.onPrimaryContainer,
+        errorContainer = scheme.errorContainer,
+        onErrorContainer = scheme.onErrorContainer,
+        surfaceVariant = scheme.surfaceVariant,
+        onSurfaceVariant = scheme.onSurfaceVariant
+    )
 }
 
 @Composable

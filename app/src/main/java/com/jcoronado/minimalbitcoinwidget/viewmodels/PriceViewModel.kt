@@ -509,6 +509,7 @@ class PriceViewModel @JvmOverloads constructor(
                         priceSizeKey = style.priceSizeKey,
                         colorStyleKey = style.colorStyleKey,
                         themeKey = style.themeKey,
+                        transparentBackground = style.transparentBackground,
                         transparentTextColorKey = style.transparentTextColorKey,
                         sparklinePrices = sparklinePrices
                     )
@@ -529,6 +530,7 @@ class PriceViewModel @JvmOverloads constructor(
                         priceSizeKey = style.priceSizeKey,
                         colorStyleKey = style.colorStyleKey,
                         themeKey = style.themeKey,
+                        transparentBackground = style.transparentBackground,
                         transparentTextColorKey = style.transparentTextColorKey,
                         sparklinePrices = sparklinePrices
                     )
@@ -708,6 +710,7 @@ class PriceViewModel @JvmOverloads constructor(
                                     priceSizeKey = style.priceSizeKey,
                                     colorStyleKey = style.colorStyleKey,
                                     themeKey = style.themeKey,
+                                    transparentBackground = style.transparentBackground,
                                     transparentTextColorKey = style.transparentTextColorKey,
                                     sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
                                 )
@@ -724,6 +727,7 @@ class PriceViewModel @JvmOverloads constructor(
                                         priceSizeKey = style.priceSizeKey,
                                         colorStyleKey = style.colorStyleKey,
                                         themeKey = style.themeKey,
+                                        transparentBackground = style.transparentBackground,
                                         transparentTextColorKey = style.transparentTextColorKey,
                                         sparklinePrices = cachedData.getSparklineForInterval(selectedInterval)
                                     )

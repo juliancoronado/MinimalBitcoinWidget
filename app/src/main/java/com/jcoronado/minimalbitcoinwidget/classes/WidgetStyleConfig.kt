@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 import kotlinx.serialization.Serializable
 
 /**
- * Encapsulates the 5 visual styling options shared across global widget defaults
+ * Encapsulates the visual styling options shared across global widget defaults
  * and per-instance Glance widget configurations.
  */
 @Serializable
@@ -13,6 +13,7 @@ data class WidgetStyleConfig(
     val priceSizeKey: String = WidgetPriceSize.DEFAULT.key,
     val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
     val themeKey: String = WidgetTheme.DEFAULT.key,
+    val transparentBackground: Boolean = false,
     val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
 ) {
     val font: WidgetFont
@@ -38,6 +39,7 @@ data class WidgetStyleConfig(
             priceSize: WidgetPriceSize = WidgetPriceSize.DEFAULT,
             colorStyle: WidgetColorStyle = WidgetColorStyle.DEFAULT,
             theme: WidgetTheme = WidgetTheme.DEFAULT,
+            transparentBackground: Boolean = false,
             transparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT
         ): WidgetStyleConfig {
             return WidgetStyleConfig(
@@ -45,6 +47,7 @@ data class WidgetStyleConfig(
                 priceSizeKey = priceSize.key,
                 colorStyleKey = colorStyle.key,
                 themeKey = theme.key,
+                transparentBackground = transparentBackground,
                 transparentTextColorKey = transparentTextColor.key
             )
         }

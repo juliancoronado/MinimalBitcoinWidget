@@ -14,6 +14,7 @@ sealed class PriceWidgetState {
     abstract val priceSizeKey: String
     abstract val colorStyleKey: String
     abstract val themeKey: String
+    abstract val transparentBackground: Boolean
     abstract val transparentTextColorKey: String
 
     fun styleConfig(): WidgetStyleConfig = WidgetStyleConfig(
@@ -21,6 +22,7 @@ sealed class PriceWidgetState {
         priceSizeKey = priceSizeKey,
         colorStyleKey = colorStyleKey,
         themeKey = themeKey,
+        transparentBackground = transparentBackground,
         transparentTextColorKey = transparentTextColorKey
     )
 
@@ -30,6 +32,7 @@ sealed class PriceWidgetState {
             priceSizeKey = style.priceSizeKey,
             colorStyleKey = style.colorStyleKey,
             themeKey = style.themeKey,
+            transparentBackground = style.transparentBackground,
             transparentTextColorKey = style.transparentTextColorKey
         )
         is Available -> copy(
@@ -37,6 +40,7 @@ sealed class PriceWidgetState {
             priceSizeKey = style.priceSizeKey,
             colorStyleKey = style.colorStyleKey,
             themeKey = style.themeKey,
+            transparentBackground = style.transparentBackground,
             transparentTextColorKey = style.transparentTextColorKey
         )
         is Error -> copy(
@@ -45,12 +49,14 @@ sealed class PriceWidgetState {
                 priceSizeKey = style.priceSizeKey,
                 colorStyleKey = style.colorStyleKey,
                 themeKey = style.themeKey,
+                transparentBackground = style.transparentBackground,
                 transparentTextColorKey = style.transparentTextColorKey
             ),
             fontKey = style.fontKey,
             priceSizeKey = style.priceSizeKey,
             colorStyleKey = style.colorStyleKey,
             themeKey = style.themeKey,
+            transparentBackground = style.transparentBackground,
             transparentTextColorKey = style.transparentTextColorKey
         )
     }
@@ -61,6 +67,7 @@ sealed class PriceWidgetState {
         override val priceSizeKey: String = WidgetPriceSize.DEFAULT.key,
         override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
         override val themeKey: String = WidgetTheme.DEFAULT.key,
+        override val transparentBackground: Boolean = false,
         override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
     ) : PriceWidgetState()
 
@@ -74,6 +81,7 @@ sealed class PriceWidgetState {
         override val priceSizeKey: String = WidgetPriceSize.DEFAULT.key,
         override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
         override val themeKey: String = WidgetTheme.DEFAULT.key,
+        override val transparentBackground: Boolean = false,
         override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
         val sparklinePrices: List<Double> = emptyList()
     ) : PriceWidgetState()
@@ -86,6 +94,7 @@ sealed class PriceWidgetState {
         override val priceSizeKey: String = WidgetPriceSize.DEFAULT.key,
         override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
         override val themeKey: String = WidgetTheme.DEFAULT.key,
+        override val transparentBackground: Boolean = false,
         override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
     ) : PriceWidgetState()
 }
