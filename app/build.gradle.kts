@@ -11,7 +11,11 @@ plugins {
 
 android {
     namespace = "com.jcoronado.minimalbitcoinwidget"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.jcoronado.minimalbitcoinwidget"

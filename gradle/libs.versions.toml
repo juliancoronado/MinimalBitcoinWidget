@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
-coreKtx = "1.19.1"
+kotlin = "2.5.0"
+coreKtx = "1.20.0"
 appcompat = "1.8.0"
 material = "1.14.0"
 constraintlayout = "2.2.2"
@@ -12,7 +12,7 @@ espressoCore = "3.7.0"
 okhttp = "5.5.1"
 gson = "2.15.0"
 # compose
-androidxComposeBom = "2026.09.00"
+androidxComposeBom = "2026.12.00"
 activityCompose = "1.13.1"
 lifecycleViewmodelCompose = "2.11.1"
 material3Expressive = "1.5.0"
