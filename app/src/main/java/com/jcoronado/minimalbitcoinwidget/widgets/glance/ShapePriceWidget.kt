@@ -42,6 +42,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.preview.ExperimentalGlancePreviewApi
 import androidx.glance.preview.Preview
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.preference.PreferenceManager
@@ -143,6 +144,7 @@ class ShapePriceWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val style = state.styleConfig()
         val typeface = WidgetBitmapUtils.getTypeface(context, style.font)
+        val boldTypeface = WidgetBitmapUtils.getTypeface(context, style.font, weight = 600)
         val shape = style.shape
 
         val colorProviders = GlanceColorScheme.colorsFor(
@@ -154,6 +156,10 @@ class ShapePriceWidget : GlanceAppWidget() {
 
         GlanceTheme(colors = colorProviders) {
             val layoutMode = WidgetLayoutSpec.resolveShapeLayoutMode(size.width, size.height)
+            val heroAccentColor = GlanceColorScheme.shapeHeroAccentColorProvider(
+                colorStyle = style.colorStyle,
+                widgetTheme = style.theme
+            )
 
             if (shape == WidgetShape.ROUNDED_SQUARE) {
                 val systemCornerRadiusDefined = context.resources
@@ -184,8 +190,11 @@ class ShapePriceWidget : GlanceAppWidget() {
                 ) {
                     ShapeStateContent(
                         state = state,
+                        shape = shape,
                         layoutMode = layoutMode,
                         typeface = typeface,
+                        boldTypeface = boldTypeface,
+                        heroAccentColor = heroAccentColor,
                         padding = squarePadding
                     )
                 }
@@ -219,8 +228,11 @@ class ShapePriceWidget : GlanceAppWidget() {
 
                         ShapeStateContent(
                             state = state,
+                            shape = shape,
                             layoutMode = layoutMode,
                             typeface = typeface,
+                            boldTypeface = boldTypeface,
+                            heroAccentColor = heroAccentColor,
                             padding = safeInsetDp
                         )
                     }
@@ -232,8 +244,11 @@ class ShapePriceWidget : GlanceAppWidget() {
     @Composable
     private fun ShapeStateContent(
         state: PriceWidgetState,
+        shape: WidgetShape,
         layoutMode: ShapeLayoutMode,
         typeface: Typeface?,
+        boldTypeface: Typeface?,
+        heroAccentColor: androidx.glance.unit.ColorProvider,
         padding: Dp
     ) {
         Column(
@@ -246,15 +261,15 @@ class ShapePriceWidget : GlanceAppWidget() {
             when (state) {
                 is PriceWidgetState.Available -> {
                     when (layoutMode) {
-                        ShapeLayoutMode.MICRO -> MicroLayout(state, typeface, error = false)
-                        ShapeLayoutMode.STANDARD -> StandardLayout(state, typeface, error = false)
+                        ShapeLayoutMode.MICRO -> MicroLayout(state, shape, typeface, boldTypeface, heroAccentColor, error = false)
+                        ShapeLayoutMode.STANDARD -> StandardLayout(state, shape, typeface, boldTypeface, heroAccentColor, error = false)
                     }
                 }
                 is PriceWidgetState.Error -> {
                     if (state.lastValidState != null) {
                         when (layoutMode) {
-                            ShapeLayoutMode.MICRO -> MicroLayout(state.lastValidState, typeface, error = true)
-                            ShapeLayoutMode.STANDARD -> StandardLayout(state.lastValidState, typeface, error = true)
+                            ShapeLayoutMode.MICRO -> MicroLayout(state.lastValidState, shape, typeface, boldTypeface, heroAccentColor, error = true)
+                            ShapeLayoutMode.STANDARD -> StandardLayout(state.lastValidState, shape, typeface, boldTypeface, heroAccentColor, error = true)
                         }
                     } else {
                         ErrorUI(state, layoutMode, typeface)
@@ -270,21 +285,31 @@ class ShapePriceWidget : GlanceAppWidget() {
     @Composable
     private fun MicroLayout(
         state: PriceWidgetState.Available,
+        shape: WidgetShape,
         typeface: Typeface?,
+        boldTypeface: Typeface?,
+        heroAccentColor: androidx.glance.unit.ColorProvider,
         error: Boolean
     ) {
-        val context = LocalContext.current
         val priceSize = WidgetPriceSize.fromKey(state.priceSizeKey)
         val compactPrice = FormatUtils.formatCompactPriceSeparated(state.price, state.currency)
         val priceSp = WidgetLayoutSpec.ShapeMicro.priceFontSp * priceSize.scaleFactor
         val symbolSp = WidgetLayoutSpec.ShapeMicro.symbolFontSp * priceSize.scaleFactor
+        val diagonalOffset = if (shape == WidgetShape.DIAGONAL_PILL) {
+            WidgetLayoutSpec.ShapeMicro.diagonalPillOffset
+        } else {
+            0.dp
+        }
 
-        Image(
-            provider = ImageProvider(R.drawable.rounded_currency_bitcoin_24),
-            contentDescription = context.getString(R.string.bitcoin_icon_description),
-            colorFilter = ColorFilter.tint(GlanceTheme.colors.secondary),
-            modifier = GlanceModifier.size(WidgetLayoutSpec.ShapeMicro.iconSize)
-        )
+        Box(modifier = GlanceModifier.padding(start = diagonalOffset)) {
+            HeroIconDuo(
+                changePercentage = state.changePercentage,
+                heroAccentColor = heroAccentColor,
+                btcIconSize = WidgetLayoutSpec.ShapeMicro.iconSize,
+                trendIconSize = WidgetLayoutSpec.ShapeMicro.trendIconSize,
+                spacing = WidgetLayoutSpec.ShapeMicro.heroIconSpacing
+            )
+        }
 
         Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.ShapeMicro.verticalGap))
 
@@ -292,19 +317,25 @@ class ShapePriceWidget : GlanceAppWidget() {
             formattedPrice = compactPrice,
             priceSp = priceSp,
             symbolSp = symbolSp,
-            typeface = typeface,
+            typeface = boldTypeface,
+            bold = true,
             symbolSpacing = 1.dp
         )
 
         Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.ShapeMicro.verticalGap))
 
-        MicroPriceChange(state.changePercentage, error, typeface)
+        Box(modifier = GlanceModifier.padding(end = diagonalOffset)) {
+            MicroPriceChange(state.changePercentage, error, typeface)
+        }
     }
 
     @Composable
     private fun StandardLayout(
         state: PriceWidgetState.Available,
+        shape: WidgetShape,
         typeface: Typeface?,
+        boldTypeface: Typeface?,
+        heroAccentColor: androidx.glance.unit.ColorProvider,
         error: Boolean
     ) {
         val priceSize = WidgetPriceSize.fromKey(state.priceSizeKey)
@@ -319,107 +350,46 @@ class ShapePriceWidget : GlanceAppWidget() {
             formattedPrice = displayPrice,
             scaleFactor = priceSize.scaleFactor * WidgetLayoutSpec.ShapeStandard.priceScaleFactor
         )
+        val diagonalOffset = if (shape == WidgetShape.DIAGONAL_PILL) {
+            WidgetLayoutSpec.ShapeStandard.diagonalPillOffset
+        } else {
+            0.dp
+        }
 
-        StandardHeader(state.currency, state.intervalLabelResId, typeface)
+        Box(modifier = GlanceModifier.padding(start = diagonalOffset)) {
+            HeroIconDuo(
+                changePercentage = state.changePercentage,
+                heroAccentColor = heroAccentColor,
+                btcIconSize = WidgetLayoutSpec.ShapeStandard.heroIconSize,
+                trendIconSize = WidgetLayoutSpec.ShapeStandard.heroTrendIconSize,
+                spacing = WidgetLayoutSpec.ShapeStandard.heroIconSpacing
+            )
+        }
         Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.ShapeStandard.verticalGap))
         PriceRow(
             formattedPrice = displayPrice,
             priceSp = priceSp,
             symbolSp = symbolSp,
-            typeface = typeface,
+            typeface = boldTypeface,
+            bold = true,
             symbolSpacing = WidgetLayoutSpec.priceSymbolSpacing
         )
         Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.ShapeStandard.verticalGap))
-        StandardChangePill(state.changePercentage, error, typeface)
-    }
-
-    @Composable
-    private fun StandardHeader(
-        currency: String,
-        intervalLabel: Int,
-        typeface: Typeface?
-    ) {
-        val context = LocalContext.current
-        val resolvedIntervalLabel = if (
-            intervalLabel == R.string.interval_24h ||
-            intervalLabel == R.string.interval_7d ||
-            intervalLabel == R.string.interval_30d
-        ) {
-            intervalLabel
-        } else {
-            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            TimeInterval.fromValue(selectedInterval).labelResId
-        }
-        val headerText = "${currency.uppercase()} · ${context.getString(resolvedIntervalLabel)}"
-        val fontSize = WidgetLayoutSpec.ShapeStandard.headerFontSp
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                provider = ImageProvider(R.drawable.rounded_currency_bitcoin_24),
-                contentDescription = context.getString(R.string.bitcoin_icon_description),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.secondary),
-                modifier = GlanceModifier.size(WidgetLayoutSpec.ShapeStandard.headerIconSize)
-            )
-            Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.ShapeStandard.headerIconSpacing))
-            RenderedText(
-                text = headerText,
-                fontSizeSp = fontSize,
-                typeface = typeface,
-                colorProvider = GlanceTheme.colors.secondary
-            )
+        Box(modifier = GlanceModifier.padding(end = diagonalOffset)) {
+            StandardChangePill(state.intervalLabelResId, state.changePercentage, error, typeface)
         }
     }
 
     @Composable
-    private fun PriceRow(
-        formattedPrice: FormattedPrice,
-        priceSp: Float,
-        symbolSp: Float,
-        typeface: Typeface?,
-        symbolSpacing: Dp
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (formattedPrice.symbolAtStart) {
-                RenderedText(
-                    text = formattedPrice.symbol,
-                    fontSizeSp = symbolSp,
-                    typeface = typeface,
-                    colorProvider = GlanceTheme.colors.onSurface
-                )
-                Spacer(modifier = GlanceModifier.width(symbolSpacing))
-                RenderedText(
-                    text = formattedPrice.price,
-                    fontSizeSp = priceSp,
-                    typeface = typeface,
-                    colorProvider = GlanceTheme.colors.onSurface
-                )
-            } else {
-                RenderedText(
-                    text = formattedPrice.price,
-                    fontSizeSp = priceSp,
-                    typeface = typeface,
-                    colorProvider = GlanceTheme.colors.onSurface
-                )
-                Spacer(modifier = GlanceModifier.width(symbolSpacing))
-                RenderedText(
-                    text = formattedPrice.symbol,
-                    fontSizeSp = symbolSp,
-                    typeface = typeface,
-                    colorProvider = GlanceTheme.colors.onSurface
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun MicroPriceChange(
+    private fun HeroIconDuo(
         changePercentage: Double,
-        error: Boolean,
-        typeface: Typeface?
+        heroAccentColor: androidx.glance.unit.ColorProvider,
+        btcIconSize: Dp,
+        trendIconSize: Dp,
+        spacing: Dp
     ) {
         val context = LocalContext.current
-        val (iconRes, trendColor, iconDesc) = when {
+        val (trendIconRes, trendColor, trendDesc) = when {
             changePercentage > 0 -> Triple(
                 R.drawable.rounded_trending_up_24,
                 GlanceTheme.colors.primary,
@@ -437,16 +407,84 @@ class ShapePriceWidget : GlanceAppWidget() {
             )
         }
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                provider = ImageProvider(R.drawable.rounded_currency_bitcoin_24),
+                contentDescription = context.getString(R.string.bitcoin_icon_description),
+                colorFilter = ColorFilter.tint(heroAccentColor),
+                modifier = GlanceModifier.size(btcIconSize)
+            )
+            Spacer(modifier = GlanceModifier.width(spacing))
+            Image(
+                provider = ImageProvider(trendIconRes),
+                contentDescription = trendDesc,
+                colorFilter = ColorFilter.tint(trendColor),
+                modifier = GlanceModifier.size(trendIconSize)
+            )
+        }
+    }
+
+    @Composable
+    private fun PriceRow(
+        formattedPrice: FormattedPrice,
+        priceSp: Float,
+        symbolSp: Float,
+        typeface: Typeface?,
+        bold: Boolean = false,
+        symbolSpacing: Dp
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (formattedPrice.symbolAtStart) {
+                RenderedText(
+                    text = formattedPrice.symbol,
+                    fontSizeSp = symbolSp,
+                    typeface = typeface,
+                    colorProvider = GlanceTheme.colors.onSurface,
+                    bold = bold
+                )
+                Spacer(modifier = GlanceModifier.width(symbolSpacing))
+                RenderedText(
+                    text = formattedPrice.price,
+                    fontSizeSp = priceSp,
+                    typeface = typeface,
+                    colorProvider = GlanceTheme.colors.onSurface,
+                    bold = bold
+                )
+            } else {
+                RenderedText(
+                    text = formattedPrice.price,
+                    fontSizeSp = priceSp,
+                    typeface = typeface,
+                    colorProvider = GlanceTheme.colors.onSurface,
+                    bold = bold
+                )
+                Spacer(modifier = GlanceModifier.width(symbolSpacing))
+                RenderedText(
+                    text = formattedPrice.symbol,
+                    fontSizeSp = symbolSp,
+                    typeface = typeface,
+                    colorProvider = GlanceTheme.colors.onSurface,
+                    bold = bold
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun MicroPriceChange(
+        changePercentage: Double,
+        error: Boolean,
+        typeface: Typeface?
+    ) {
+        val trendColor = when {
+            changePercentage > 0 -> GlanceTheme.colors.primary
+            changePercentage < 0 -> GlanceTheme.colors.error
+            else -> GlanceTheme.colors.secondary
+        }
+
         val changeText = FormatUtils.formatCompactChange(changePercentage)
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                provider = ImageProvider(iconRes),
-                contentDescription = iconDesc,
-                colorFilter = ColorFilter.tint(trendColor),
-                modifier = GlanceModifier.size(WidgetLayoutSpec.ShapeMicro.changeIconSize)
-            )
-            Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.ShapeMicro.changeIconSpacing))
             RenderedText(
                 text = changeText,
                 fontSizeSp = WidgetLayoutSpec.ShapeMicro.changeFontSp,
@@ -466,36 +504,42 @@ class ShapePriceWidget : GlanceAppWidget() {
         }
     }
 
-    @SuppressLint("DefaultLocale")
     @Composable
     private fun StandardChangePill(
+        intervalLabelResId: Int,
         changePercentage: Double,
         error: Boolean,
         typeface: Typeface?
     ) {
         val context = LocalContext.current
-        val (iconRes, contentColor, bgColor, iconDesc) = when {
-            changePercentage > 0 -> Quadruple(
-                R.drawable.rounded_trending_up_24,
+        val resolvedIntervalLabel = if (
+            intervalLabelResId == R.string.interval_24h ||
+            intervalLabelResId == R.string.interval_7d ||
+            intervalLabelResId == R.string.interval_30d
+        ) {
+            intervalLabelResId
+        } else {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+            TimeInterval.fromValue(selectedInterval).labelResId
+        }
+
+        val (contentColor, bgColor) = when {
+            changePercentage > 0 -> Pair(
                 GlanceTheme.colors.onPrimaryContainer,
-                GlanceTheme.colors.primaryContainer,
-                context.getString(R.string.trending_up_icon_description)
+                GlanceTheme.colors.primaryContainer
             )
-            changePercentage < 0 -> Quadruple(
-                R.drawable.rounded_trending_down_24,
+            changePercentage < 0 -> Pair(
                 GlanceTheme.colors.onErrorContainer,
-                GlanceTheme.colors.errorContainer,
-                context.getString(R.string.trending_down_icon_description)
+                GlanceTheme.colors.errorContainer
             )
-            else -> Quadruple(
-                R.drawable.rounded_trending_flat_24,
+            else -> Pair(
                 GlanceTheme.colors.onSurfaceVariant,
-                GlanceTheme.colors.surfaceVariant,
-                context.getString(R.string.trending_flat_icon_description)
+                GlanceTheme.colors.surfaceVariant
             )
         }
 
-        val changeText = String.format("%.2f%%", changePercentage)
+        val pillText = "${context.getString(resolvedIntervalLabel)} · ${FormatUtils.formatCompactChange(changePercentage)}"
 
         Row(
             modifier = GlanceModifier
@@ -507,17 +551,8 @@ class ShapePriceWidget : GlanceAppWidget() {
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                provider = ImageProvider(iconRes),
-                contentDescription = iconDesc,
-                colorFilter = ColorFilter.tint(contentColor),
-                modifier = GlanceModifier
-                    .size(WidgetLayoutSpec.ShapeStandard.pillIconSize)
-                    .padding(top = WidgetLayoutSpec.ShapeStandard.pillIconTopPadding)
-            )
-            Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.ShapeStandard.pillIconSpacing))
             RenderedText(
-                text = changeText,
+                text = pillText,
                 fontSizeSp = WidgetLayoutSpec.ShapeStandard.pillFontSizeSp,
                 typeface = typeface,
                 colorProvider = contentColor
@@ -566,7 +601,8 @@ class ShapePriceWidget : GlanceAppWidget() {
         text: String,
         fontSizeSp: Float,
         typeface: Typeface?,
-        colorProvider: androidx.glance.unit.ColorProvider
+        colorProvider: androidx.glance.unit.ColorProvider,
+        bold: Boolean = false
     ) {
         val context = LocalContext.current
         if (typeface != null) {
@@ -586,7 +622,8 @@ class ShapePriceWidget : GlanceAppWidget() {
                 text = text,
                 style = TextStyle(
                     color = colorProvider,
-                    fontSize = fontSizeSp.sp
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
                 )
             )
         }

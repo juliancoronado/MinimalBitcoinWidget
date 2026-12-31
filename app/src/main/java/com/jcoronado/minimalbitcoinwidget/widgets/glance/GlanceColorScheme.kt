@@ -100,6 +100,12 @@ object GlanceColorScheme {
     val solidDarkBackground = ColorProvider(day = Color(0xFF000000), night = Color(0xFF000000))
     val solidSystemBackground = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF000000))
 
+    val bitcoinOrangeLight = Color(0xFFF7931A)
+    val bitcoinOrangeDark = Color(0xFFFFA726)
+    val bitcoinOrangeLightProvider = ColorProvider(day = bitcoinOrangeLight, night = bitcoinOrangeLight)
+    val bitcoinOrangeDarkProvider = ColorProvider(day = bitcoinOrangeDark, night = bitcoinOrangeDark)
+    val bitcoinOrangeSystemProvider = ColorProvider(day = bitcoinOrangeLight, night = bitcoinOrangeDark)
+
     @SuppressLint("RestrictedApi")
     private fun buildDynamicLightColors(
         secondaryRes: Int = R.color.widget_dynamic_light_secondary
@@ -333,6 +339,26 @@ object GlanceColorScheme {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Resolves the expressive accent [androidx.glance.unit.ColorProvider] for the hero Bitcoin
+     * icon in [ShapePriceWidget]: Material You Dynamic `primary` in Dynamic mode, and iconic
+     * Bitcoin Orange in Solid mode.
+     */
+    @Composable
+    fun shapeHeroAccentColorProvider(
+        colorStyle: WidgetColorStyle,
+        widgetTheme: WidgetTheme
+    ): androidx.glance.unit.ColorProvider {
+        return when (colorStyle) {
+            WidgetColorStyle.DYNAMIC -> GlanceTheme.colors.primary
+            WidgetColorStyle.SOLID -> when (widgetTheme) {
+                WidgetTheme.LIGHT -> bitcoinOrangeLightProvider
+                WidgetTheme.DARK -> bitcoinOrangeDarkProvider
+                WidgetTheme.SYSTEM -> bitcoinOrangeSystemProvider
             }
         }
     }

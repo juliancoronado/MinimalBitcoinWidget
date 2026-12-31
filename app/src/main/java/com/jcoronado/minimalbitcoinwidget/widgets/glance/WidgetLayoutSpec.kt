@@ -110,29 +110,28 @@ object WidgetLayoutSpec {
     val shapeStandardBreakpoint = 115.dp
 
     object ShapeMicro {
-        val iconSize = 16.dp
-        val changeIconSize = 13.dp
-        const val priceFontSp = 17.0f
+        val iconSize = 19.dp
+        val trendIconSize = 18.dp
+        val heroIconSpacing = 0.dp
+        const val priceFontSp = 17.5f
         const val symbolFontSp = 13.5f
         const val changeFontSp = 12.0f
-        val verticalGap = 2.dp
-        val changeIconSpacing = 2.dp
+        val verticalGap = 4.dp
+        val diagonalPillOffset = 12.dp
     }
 
     object ShapeStandard {
-        val headerIconSize = 16.dp
-        val headerIconSpacing = 3.dp
-        const val headerFontSp = 13.5f
-        const val priceScaleFactor = 1.12f
+        val heroIconSize = 35.dp
+        val heroTrendIconSize = 33.dp
+        val heroIconSpacing = 0.dp
+        const val priceScaleFactor = 1.24f
         const val fullPriceMaxChars = 9
-        val verticalGap = 6.dp
-        const val pillFontSizeSp = 13.5f
+        val verticalGap = 10.dp
+        const val pillFontSizeSp = 13.0f
         val pillCornerRadius = 12.dp
-        val pillHorizontalPadding = 8.dp
+        val pillHorizontalPadding = 9.dp
         val pillVerticalPadding = 3.dp
-        val pillIconSize = 15.dp
-        val pillIconTopPadding = 1.dp
-        val pillIconSpacing = 4.dp
+        val diagonalPillOffset = 32.dp
     }
 
     fun resolveShapeLayoutMode(width: Dp, height: Dp): ShapeLayoutMode {

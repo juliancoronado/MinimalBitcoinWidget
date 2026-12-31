@@ -11,6 +11,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +65,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
@@ -94,12 +97,14 @@ private const val COLOR_ANIMATION_MS = 250
 
 internal data class SystemWidgetTypography(
     val fontFamily: FontFamily = FontFamily.Default,
+    val boldFontFamily: FontFamily = FontFamily.Default,
     val letterSpacingEm: Float = 0f,
     val fontFeatureSettings: String? = null
 )
 
 internal data class ResolvedWidgetTypography(
     val fontFamily: FontFamily,
+    val boldFontFamily: FontFamily,
     val letterSpacingEm: Float,
     val fontFeatureSettings: String?,
     val includeFontPadding: Boolean
@@ -122,11 +127,16 @@ internal fun resolveSystemWidgetTypography(context: Context): SystemWidgetTypogr
         }
         val themedContext = ContextThemeWrapper(context, cleanTheme)
         val probeTextView = TextView(themedContext)
-        val fontFamily = probeTextView.typeface?.let { FontFamily(it) } ?: FontFamily.Default
+        val baseTypeface = probeTextView.typeface
+        val fontFamily = baseTypeface?.let { FontFamily(it) } ?: FontFamily.Default
+        val boldFontFamily = baseTypeface?.let {
+            FontFamily(android.graphics.Typeface.create(it, 700, false))
+        } ?: FontFamily.Default
         val letterSpacingEm = probeTextView.letterSpacing.takeIf { it.isFinite() } ?: 0f
         val fontFeatureSettings = probeTextView.fontFeatureSettings?.takeIf { it.isNotEmpty() }
         SystemWidgetTypography(
             fontFamily = fontFamily,
+            boldFontFamily = boldFontFamily,
             letterSpacingEm = letterSpacingEm,
             fontFeatureSettings = fontFeatureSettings
         )
@@ -140,14 +150,19 @@ internal fun resolveWidgetTypography(
     systemTypography: SystemWidgetTypography
 ): ResolvedWidgetTypography {
     return when (font) {
-        WidgetFont.APP_DEFAULT -> ResolvedWidgetTypography(
-            fontFamily = font.getFontFamily(),
-            letterSpacingEm = font.letterSpacingEm,
-            fontFeatureSettings = null,
-            includeFontPadding = false
-        )
+        WidgetFont.APP_DEFAULT -> {
+            val appFamily = font.getFontFamily()
+            ResolvedWidgetTypography(
+                fontFamily = appFamily,
+                boldFontFamily = appFamily,
+                letterSpacingEm = font.letterSpacingEm,
+                fontFeatureSettings = null,
+                includeFontPadding = false
+            )
+        }
         WidgetFont.SYSTEM_DEFAULT -> ResolvedWidgetTypography(
             fontFamily = font.getFontFamily(systemTypography.fontFamily),
+            boldFontFamily = font.getFontFamily(systemTypography.boldFontFamily),
             letterSpacingEm = systemTypography.letterSpacingEm,
             fontFeatureSettings = systemTypography.fontFeatureSettings,
             includeFontPadding = true
@@ -220,6 +235,20 @@ internal fun LiveWidgetPreview(
 
     CompositionLocalProvider(LocalSystemWidgetTypography provides systemTypography) {
         if (widgetType == PreviewWidgetType.SHAPE) {
+            val isDark = when (selectedTheme) {
+                WidgetTheme.DARK -> true
+                WidgetTheme.LIGHT -> false
+                WidgetTheme.SYSTEM -> isSystemInDarkTheme()
+            }
+            val targetHeroAccent = when (selectedColorStyle) {
+                WidgetColorStyle.DYNAMIC -> targetPalette.primary
+                WidgetColorStyle.SOLID -> if (isDark) GlanceColorScheme.bitcoinOrangeDark else GlanceColorScheme.bitcoinOrangeLight
+            }
+            val heroAccentColor by animateColorAsState(
+                targetValue = targetHeroAccent,
+                animationSpec = tween(durationMillis = COLOR_ANIMATION_MS),
+                label = "shapeHeroAccent"
+            )
             ShapeWidgetLiveContent(
                 size = previewSize,
                 shape = selectedShape,
@@ -230,6 +259,7 @@ internal fun LiveWidgetPreview(
                 font = selectedFont,
                 priceSize = selectedPriceSize,
                 palette = palette,
+                heroAccentColor = heroAccentColor,
                 modifier = modifier
             )
         } else {
@@ -1000,6 +1030,7 @@ private fun MorphingWidgetText(
     font: WidgetFont,
     fontSizeSp: Float,
     color: Color,
+    fontWeight: FontWeight? = null,
     modifier: Modifier = Modifier
 ) {
     val systemTypography = LocalSystemWidgetTypography.current
@@ -1019,11 +1050,14 @@ private fun MorphingWidgetText(
         modifier = modifier
     ) { activeFont ->
         val typography = resolveWidgetTypography(activeFont, systemTypography)
+        val isBold = fontWeight != null && fontWeight >= FontWeight.SemiBold
+        val resolvedFamily = if (isBold) typography.boldFontFamily else typography.fontFamily
         Text(
             text = text,
             color = color,
             fontSize = fontSizeSp.sp,
-            fontFamily = typography.fontFamily,
+            fontFamily = resolvedFamily,
+            fontWeight = fontWeight,
             letterSpacing = if (typography.letterSpacingEm != 0f) {
                 typography.letterSpacingEm.em
             } else {
@@ -1054,6 +1088,7 @@ private fun ShapeWidgetLiveContent(
     font: WidgetFont,
     priceSize: WidgetPriceSize,
     palette: PreviewWidgetPalette,
+    heroAccentColor: Color,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1082,6 +1117,20 @@ private fun ShapeWidgetLiveContent(
         targetValue = ShapeGeometryUtils.contentSafeInsetFraction(shape),
         animationSpec = spatialSpec,
         label = "shapeSafeInset"
+    )
+    val targetDiagonalOffset = if (shape == WidgetShape.DIAGONAL_PILL) {
+        if (layoutMode == ShapeLayoutMode.MICRO) {
+            WidgetLayoutSpec.ShapeMicro.diagonalPillOffset
+        } else {
+            WidgetLayoutSpec.ShapeStandard.diagonalPillOffset
+        }
+    } else {
+        0.dp
+    }
+    val animatedDiagonalOffset by animateDpAsState(
+        targetValue = targetDiagonalOffset,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "shapeDiagonalOffset"
     )
 
     var fromShape by remember { mutableStateOf(shape) }
@@ -1150,12 +1199,16 @@ private fun ShapeWidgetLiveContent(
                         val priceSp = WidgetLayoutSpec.ShapeMicro.priceFontSp * animatedScale
                         val symbolSp = WidgetLayoutSpec.ShapeMicro.symbolFontSp * animatedScale
 
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_currency_bitcoin_24),
-                            contentDescription = null,
-                            tint = palette.secondary,
-                            modifier = Modifier.size(WidgetLayoutSpec.ShapeMicro.iconSize)
-                        )
+                        Box(modifier = Modifier.offset(x = animatedDiagonalOffset / 2)) {
+                            ShapePreviewHeroDuo(
+                                changePercentage = changePercentage,
+                                heroAccentColor = heroAccentColor,
+                                palette = palette,
+                                btcIconSize = WidgetLayoutSpec.ShapeMicro.iconSize,
+                                trendIconSize = WidgetLayoutSpec.ShapeMicro.trendIconSize,
+                                spacing = WidgetLayoutSpec.ShapeMicro.heroIconSpacing
+                            )
+                        }
                         Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeMicro.verticalGap))
                         ShapePreviewPriceRow(
                             formattedPrice = compactPrice,
@@ -1163,14 +1216,17 @@ private fun ShapeWidgetLiveContent(
                             symbolSp = symbolSp,
                             symbolSpacing = 1.dp,
                             font = font,
-                            color = palette.onSurface
+                            color = palette.onSurface,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeMicro.verticalGap))
-                        ShapePreviewMicroChange(
-                            changePercentage = changePercentage,
-                            font = font,
-                            palette = palette
-                        )
+                        Box(modifier = Modifier.offset(x = -animatedDiagonalOffset / 2)) {
+                            ShapePreviewMicroChange(
+                                changePercentage = changePercentage,
+                                font = font,
+                                palette = palette
+                            )
+                        }
                     }
                     ShapeLayoutMode.STANDARD -> {
                         val displayPrice = remember(price, currency) {
@@ -1185,22 +1241,15 @@ private fun ShapeWidgetLiveContent(
                             formattedPrice = displayPrice,
                             scaleFactor = animatedScale * WidgetLayoutSpec.ShapeStandard.priceScaleFactor
                         )
-                        val intervalText = stringResource(intervalLabelResId)
-                        val headerText = "${currency.uppercase()} · $intervalText"
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                painter = painterResource(R.drawable.rounded_currency_bitcoin_24),
-                                contentDescription = null,
-                                tint = palette.secondary,
-                                modifier = Modifier.size(WidgetLayoutSpec.ShapeStandard.headerIconSize)
-                            )
-                            Spacer(modifier = Modifier.width(WidgetLayoutSpec.ShapeStandard.headerIconSpacing))
-                            MorphingWidgetText(
-                                text = headerText,
-                                font = font,
-                                fontSizeSp = WidgetLayoutSpec.ShapeStandard.headerFontSp,
-                                color = palette.secondary
+                        Box(modifier = Modifier.offset(x = animatedDiagonalOffset / 2)) {
+                            ShapePreviewHeroDuo(
+                                changePercentage = changePercentage,
+                                heroAccentColor = heroAccentColor,
+                                palette = palette,
+                                btcIconSize = WidgetLayoutSpec.ShapeStandard.heroIconSize,
+                                trendIconSize = WidgetLayoutSpec.ShapeStandard.heroTrendIconSize,
+                                spacing = WidgetLayoutSpec.ShapeStandard.heroIconSpacing
                             )
                         }
                         Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeStandard.verticalGap))
@@ -1210,14 +1259,18 @@ private fun ShapeWidgetLiveContent(
                             symbolSp = symbolSp,
                             symbolSpacing = WidgetLayoutSpec.priceSymbolSpacing,
                             font = font,
-                            color = palette.onSurface
+                            color = palette.onSurface,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeStandard.verticalGap))
-                        ShapePreviewStandardChangePill(
-                            changePercentage = changePercentage,
-                            font = font,
-                            palette = palette
-                        )
+                        Box(modifier = Modifier.offset(x = -animatedDiagonalOffset / 2)) {
+                            ShapePreviewStandardChangePill(
+                                intervalLabelResId = intervalLabelResId,
+                                changePercentage = changePercentage,
+                                font = font,
+                                palette = palette
+                            )
+                        }
                     }
                 }
             }
@@ -1232,18 +1285,50 @@ private fun ShapePreviewPriceRow(
     symbolSp: Float,
     symbolSpacing: Dp,
     font: WidgetFont,
-    color: Color
+    color: Color,
+    fontWeight: FontWeight? = null
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (formattedPrice.symbolAtStart) {
-            MorphingWidgetText(text = formattedPrice.symbol, font = font, fontSizeSp = symbolSp, color = color)
+            MorphingWidgetText(text = formattedPrice.symbol, font = font, fontSizeSp = symbolSp, color = color, fontWeight = fontWeight)
             Spacer(modifier = Modifier.width(symbolSpacing))
-            MorphingWidgetText(text = formattedPrice.price, font = font, fontSizeSp = priceSp, color = color)
+            MorphingWidgetText(text = formattedPrice.price, font = font, fontSizeSp = priceSp, color = color, fontWeight = fontWeight)
         } else {
-            MorphingWidgetText(text = formattedPrice.price, font = font, fontSizeSp = priceSp, color = color)
+            MorphingWidgetText(text = formattedPrice.price, font = font, fontSizeSp = priceSp, color = color, fontWeight = fontWeight)
             Spacer(modifier = Modifier.width(symbolSpacing))
-            MorphingWidgetText(text = formattedPrice.symbol, font = font, fontSizeSp = symbolSp, color = color)
+            MorphingWidgetText(text = formattedPrice.symbol, font = font, fontSizeSp = symbolSp, color = color, fontWeight = fontWeight)
         }
+    }
+}
+
+@Composable
+private fun ShapePreviewHeroDuo(
+    changePercentage: Double,
+    heroAccentColor: Color,
+    palette: PreviewWidgetPalette,
+    btcIconSize: Dp,
+    trendIconSize: Dp,
+    spacing: Dp
+) {
+    val (trendIconRes, trendColor) = when {
+        changePercentage > 0 -> Pair(R.drawable.rounded_trending_up_24, palette.primary)
+        changePercentage < 0 -> Pair(R.drawable.rounded_trending_down_24, palette.error)
+        else -> Pair(R.drawable.rounded_trending_flat_24, palette.secondary)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            painter = painterResource(R.drawable.rounded_currency_bitcoin_24),
+            contentDescription = null,
+            tint = heroAccentColor,
+            modifier = Modifier.size(btcIconSize)
+        )
+        Spacer(modifier = Modifier.width(spacing))
+        Icon(
+            painter = painterResource(trendIconRes),
+            contentDescription = null,
+            tint = trendColor,
+            modifier = Modifier.size(trendIconSize)
+        )
     }
 }
 
@@ -1253,56 +1338,45 @@ private fun ShapePreviewMicroChange(
     font: WidgetFont,
     palette: PreviewWidgetPalette
 ) {
-    val (iconRes, trendColor) = when {
-        changePercentage > 0 -> Pair(R.drawable.rounded_trending_up_24, palette.primary)
-        changePercentage < 0 -> Pair(R.drawable.rounded_trending_down_24, palette.error)
-        else -> Pair(R.drawable.rounded_trending_flat_24, palette.secondary)
+    val trendColor = when {
+        changePercentage > 0 -> palette.primary
+        changePercentage < 0 -> palette.error
+        else -> palette.secondary
     }
     val changeText = remember(changePercentage) {
         FormatUtils.formatCompactChange(changePercentage)
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = trendColor,
-            modifier = Modifier.size(WidgetLayoutSpec.ShapeMicro.changeIconSize)
-        )
-        Spacer(modifier = Modifier.width(WidgetLayoutSpec.ShapeMicro.changeIconSpacing))
-        MorphingWidgetText(
-            text = changeText,
-            font = font,
-            fontSizeSp = WidgetLayoutSpec.ShapeMicro.changeFontSp,
-            color = trendColor
-        )
-    }
+    MorphingWidgetText(
+        text = changeText,
+        font = font,
+        fontSizeSp = WidgetLayoutSpec.ShapeMicro.changeFontSp,
+        color = trendColor
+    )
 }
 
-@SuppressLint("DefaultLocale")
 @Composable
 private fun ShapePreviewStandardChangePill(
+    @StringRes intervalLabelResId: Int,
     changePercentage: Double,
     font: WidgetFont,
     palette: PreviewWidgetPalette
 ) {
-    val (iconRes, contentColor, containerColor) = when {
-        changePercentage > 0 -> Triple(
-            R.drawable.rounded_trending_up_24,
+    val (contentColor, containerColor) = when {
+        changePercentage > 0 -> Pair(
             palette.onPrimaryContainer,
             palette.primaryContainer
         )
-        changePercentage < 0 -> Triple(
-            R.drawable.rounded_trending_down_24,
+        changePercentage < 0 -> Pair(
             palette.onErrorContainer,
             palette.errorContainer
         )
-        else -> Triple(
-            R.drawable.rounded_trending_flat_24,
+        else -> Pair(
             palette.onSurfaceVariant,
             palette.surfaceVariant
         )
     }
-    val changeText = String.format("%.2f%%", changePercentage)
+    val intervalText = stringResource(intervalLabelResId)
+    val pillText = "$intervalText · ${FormatUtils.formatCompactChange(changePercentage)}"
 
     Box(
         modifier = Modifier
@@ -1314,22 +1388,11 @@ private fun ShapePreviewStandardChangePill(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier
-                    .size(WidgetLayoutSpec.ShapeStandard.pillIconSize)
-                    .padding(top = WidgetLayoutSpec.ShapeStandard.pillIconTopPadding)
-            )
-            Spacer(modifier = Modifier.width(WidgetLayoutSpec.ShapeStandard.pillIconSpacing))
-            MorphingWidgetText(
-                text = changeText,
-                font = font,
-                fontSizeSp = WidgetLayoutSpec.ShapeStandard.pillFontSizeSp,
-                color = contentColor
-            )
-        }
+        MorphingWidgetText(
+            text = pillText,
+            font = font,
+            fontSizeSp = WidgetLayoutSpec.ShapeStandard.pillFontSizeSp,
+            color = contentColor
+        )
     }
 }

@@ -196,7 +196,7 @@ object ShapeGeometryUtils {
         WidgetShape.ROUNDED_SQUARE -> 0.07f
         WidgetShape.CIRCLE -> 0.09f
         WidgetShape.COOKIE_4 -> 0.10f
-        WidgetShape.DIAGONAL_PILL -> 0.11f
+        WidgetShape.DIAGONAL_PILL -> 0.08f
     }
 
     /**
