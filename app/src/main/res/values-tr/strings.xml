@@ -130,4 +130,12 @@
     <string name="debug_apply_btn">Değişiklikleri uygula</string>
     <string name="debug_mock_ui_applied">Sahte kullanıcı arayüzü durumu uygulandı</string>
     <string name="chart_unavailable_30d">Grafik 30G aralığı için mevcut değil</string>
+    <string name="shape_widget_picker_description">Etkileyici şekillerde kompakt Bitcoin fiyatı</string>
+    <string name="widget_preview_shape">Şekil</string>
+    <string name="widget_name_shape">Şekil Widget\'ı</string>
+    <string name="widget_shape">Şekil</string>
+    <string name="widget_shape_circle">Daire</string>
+    <string name="widget_shape_rounded_square">Kare</string>
+    <string name="widget_shape_diagonal_pill">Kapsül</string>
+    <string name="widget_shape_cookie_4">Kurabiye</string>
 </resources>

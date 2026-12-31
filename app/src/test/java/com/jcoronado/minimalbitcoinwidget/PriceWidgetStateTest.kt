@@ -3,6 +3,7 @@ package com.jcoronado.minimalbitcoinwidget
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
@@ -132,5 +133,60 @@ class PriceWidgetStateTest {
         val updated = errorState.withStyle(newStyle) as PriceWidgetState.Error
         assertEquals(newStyle, updated.styleConfig())
         assertEquals(newStyle, updated.lastValidState?.styleConfig())
+    }
+
+    @Test
+    fun `shapeKey round-trips through serializer and defaults to DIAGONAL_PILL for legacy json`() = runBlocking {
+        val original = PriceWidgetState.Available(
+            price = 96400.0,
+            changePercentage = 2.4,
+            intervalLabelResId = R.string.interval_24h,
+            currency = "usd",
+            shapeKey = WidgetShape.COOKIE_4.key
+        )
+
+        val output = ByteArrayOutputStream()
+        PriceWidgetStateDefinition.PriceWidgetStateSerializer.writeTo(original, output)
+        val restored = PriceWidgetStateDefinition.PriceWidgetStateSerializer.readFrom(
+            ByteArrayInputStream(output.toByteArray())
+        )
+
+        assertEquals(original, restored)
+        assertEquals(WidgetShape.COOKIE_4, restored.styleConfig().shape)
+
+        val legacyJsonWithoutShape = """
+            {
+                "type": "com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState.Available",
+                "price": 62000.0,
+                "changePercentage": 1.5,
+                "intervalLabelResId": 123,
+                "currency": "usd"
+            }
+        """.trimIndent()
+        val restoredLegacy = PriceWidgetStateDefinition.PriceWidgetStateSerializer.readFrom(
+            ByteArrayInputStream(legacyJsonWithoutShape.toByteArray())
+        )
+        assertEquals(WidgetShape.DIAGONAL_PILL, restoredLegacy.styleConfig().shape)
+    }
+
+    @Test
+    fun `withStyle updates shapeKey on all state variants`() {
+        val style = WidgetStyleConfig.fromEnums(shape = WidgetShape.DIAGONAL_PILL)
+        val loading = PriceWidgetState.Loading().withStyle(style)
+        val available = PriceWidgetState.Available(
+            price = 90000.0,
+            changePercentage = 1.0,
+            intervalLabelResId = R.string.interval_24h,
+            currency = "usd"
+        ).withStyle(style)
+        val error = PriceWidgetState.Error(
+            message = "err",
+            lastValidState = available as PriceWidgetState.Available
+        ).withStyle(WidgetStyleConfig.fromEnums(shape = WidgetShape.ROUNDED_SQUARE)) as PriceWidgetState.Error
+
+        assertEquals(WidgetShape.DIAGONAL_PILL, loading.styleConfig().shape)
+        assertEquals(WidgetShape.DIAGONAL_PILL, available.styleConfig().shape)
+        assertEquals(WidgetShape.ROUNDED_SQUARE, error.styleConfig().shape)
+        assertEquals(WidgetShape.ROUNDED_SQUARE, error.lastValidState?.styleConfig()?.shape)
     }
 }

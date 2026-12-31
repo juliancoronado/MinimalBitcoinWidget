@@ -36,6 +36,8 @@ import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetStateDefinition
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidget
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidgetReceiver
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapePriceWidget
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapePriceWidgetReceiver
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 import com.jcoronado.minimalbitcoinwidget.widgets.legacy.getCurrencyInfo
 import com.jcoronado.minimalbitcoinwidget.widgets.legacy.setWidgetViews
@@ -239,6 +241,41 @@ class PriceViewModel @JvmOverloads constructor(
                 )
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Failed to request pin chart widget: $e")
+            }
+        }
+    }
+
+    /**
+     * Requests the system to pin the Material 3 Expressive Shape Glance widget to the home screen.
+     */
+    fun requestPinShapeWidget() {
+        viewModelScope.launch {
+            Log.d(LOG_TAG, "Requesting to pin Shape Glance widget")
+            var currentState = uiState.value
+
+            currentState = PriceUiState(
+                isLoading = false,
+                changeIntervalLabelResId = currentState.changeIntervalLabelResId,
+                percentageChange = if (currentState.percentageChange == 0.0) AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE else currentState.percentageChange,
+                price = if (currentState.price == 0.0) AppConstants.PREVIEW_PLACEHOLDER_PRICE else currentState.price,
+                errorMessage = null,
+                selectedCurrency = currentState.selectedCurrency
+            )
+
+            try {
+                GlanceAppWidgetManager(getApplication()).requestPinGlanceAppWidget(
+                    receiver = ShapePriceWidgetReceiver::class.java,
+                    preview = ShapePriceWidget(),
+                    previewSize = ShapePriceWidget.STANDARD,
+                    previewState = PriceWidgetState.Available(
+                        price = currentState.price,
+                        changePercentage = currentState.percentageChange,
+                        intervalLabelResId = currentState.changeIntervalLabelResId,
+                        currency = currentState.selectedCurrency
+                    )
+                )
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Failed to request pin shape widget: $e")
             }
         }
     }
@@ -479,7 +516,8 @@ class PriceViewModel @JvmOverloads constructor(
                         val manager = GlanceAppWidgetManager(context)
                         val pResult = manager.setWidgetPreviews(PriceWidgetReceiver::class)
                         val tResult = manager.setWidgetPreviews(ChartPriceWidgetReceiver::class)
-                        Log.d(LOG_TAG, "setWidgetPreviews PriceWidget: $pResult, Chart: $tResult")
+                        val sResult = manager.setWidgetPreviews(ShapePriceWidgetReceiver::class)
+                        Log.d(LOG_TAG, "setWidgetPreviews PriceWidget: $pResult, Chart: $tResult, Shape: $sResult")
                     } catch (e: Exception) {
                         Log.w(LOG_TAG, "Failed to update widget preview: $e")
                     }
@@ -516,7 +554,8 @@ class PriceViewModel @JvmOverloads constructor(
                         themeKey = style.themeKey,
                         transparentBackground = style.transparentBackground,
                         transparentTextColorKey = style.transparentTextColorKey,
-                        sparklinePrices = sparklinePrices
+                        sparklinePrices = sparklinePrices,
+                        shapeKey = style.shapeKey
                     )
                 }
             }
@@ -537,11 +576,34 @@ class PriceViewModel @JvmOverloads constructor(
                         themeKey = style.themeKey,
                         transparentBackground = style.transparentBackground,
                         transparentTextColorKey = style.transparentTextColorKey,
-                        sparklinePrices = sparklinePrices
+                        sparklinePrices = sparklinePrices,
+                        shapeKey = style.shapeKey
                     )
                 }
             }
             ChartPriceWidget().updateAll(context)
+
+            val shapeGlanceIds = manager.getGlanceIds(ShapePriceWidget::class.java)
+            shapeGlanceIds.forEach { glanceId ->
+                updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
+                    val style = currentState.styleConfig()
+                    PriceWidgetState.Available(
+                        price = price,
+                        changePercentage = changePercentage,
+                        intervalLabelResId = intervalLabelResId,
+                        currency = currency,
+                        fontKey = style.fontKey,
+                        priceSizeKey = style.priceSizeKey,
+                        colorStyleKey = style.colorStyleKey,
+                        themeKey = style.themeKey,
+                        transparentBackground = style.transparentBackground,
+                        transparentTextColorKey = style.transparentTextColorKey,
+                        sparklinePrices = sparklinePrices,
+                        shapeKey = style.shapeKey
+                    )
+                }
+            }
+            ShapePriceWidget().updateAll(context)
         }
 
         /**
@@ -557,7 +619,11 @@ class PriceViewModel @JvmOverloads constructor(
             val chartIds = appWidgetManager.getAppWidgetIds(
                 ComponentName(context, ChartPriceWidgetReceiver::class.java)
             )
-            return chartIds.isNotEmpty()
+            if (chartIds.isNotEmpty()) return true
+            val shapeIds = appWidgetManager.getAppWidgetIds(
+                ComponentName(context, ShapePriceWidgetReceiver::class.java)
+            )
+            return shapeIds.isNotEmpty()
         }
 
         /**
@@ -586,6 +652,7 @@ class PriceViewModel @JvmOverloads constructor(
             return when (providerClassName) {
                 ChartPriceWidgetReceiver::class.java.name -> PreviewWidgetType.CHART
                 PriceWidgetReceiver::class.java.name -> PreviewWidgetType.PRICE
+                ShapePriceWidgetReceiver::class.java.name -> PreviewWidgetType.SHAPE
                 else -> null
             }
         }
@@ -667,6 +734,23 @@ class PriceViewModel @JvmOverloads constructor(
                 }
             }
 
+            val shapeIds = manager.getGlanceIds(ShapePriceWidget::class.java)
+            for (glanceId in shapeIds) {
+                try {
+                    val appWidgetId = manager.getAppWidgetId(glanceId)
+                    val state = getAppWidgetState(context, PriceWidgetStateDefinition, glanceId)
+                    val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                    results += PlacedWidgetInfo(
+                        appWidgetId = appWidgetId,
+                        widgetType = PreviewWidgetType.SHAPE,
+                        style = state.styleConfig(),
+                        placedSize = WidgetPreviewSizeUtils.extractPlacedSize(options)
+                    )
+                } catch (e: Exception) {
+                    Log.w(LOG_TAG, "Skipping unreadable ShapePriceWidget glanceId=$glanceId", e)
+                }
+            }
+
             return results.sortedBy { it.appWidgetId }
         }
 
@@ -717,7 +801,8 @@ class PriceViewModel @JvmOverloads constructor(
                                     themeKey = style.themeKey,
                                     transparentBackground = style.transparentBackground,
                                     transparentTextColorKey = style.transparentTextColorKey,
-                                    sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
+                                    sparklinePrices = mockData.getSparklineForInterval(selectedInterval),
+                                    shapeKey = style.shapeKey
                                 )
                             }
                             else -> {
@@ -734,7 +819,8 @@ class PriceViewModel @JvmOverloads constructor(
                                         themeKey = style.themeKey,
                                         transparentBackground = style.transparentBackground,
                                         transparentTextColorKey = style.transparentTextColorKey,
-                                        sparklinePrices = cachedData.getSparklineForInterval(selectedInterval)
+                                        sparklinePrices = cachedData.getSparklineForInterval(selectedInterval),
+                                        shapeKey = style.shapeKey
                                     )
                                 } else {
                                     needsPriceFetch = true
@@ -751,6 +837,7 @@ class PriceViewModel @JvmOverloads constructor(
             val widget = when (widgetType) {
                 PreviewWidgetType.PRICE -> PriceWidget()
                 PreviewWidgetType.CHART -> ChartPriceWidget()
+                PreviewWidgetType.SHAPE -> ShapePriceWidget()
             }
 
             // Compose and push RemoteViews synchronously before returning so WidgetConfigActivity

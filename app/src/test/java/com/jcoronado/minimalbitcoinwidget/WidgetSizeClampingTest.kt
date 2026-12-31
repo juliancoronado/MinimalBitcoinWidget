@@ -2,8 +2,11 @@ package com.jcoronado.minimalbitcoinwidget
 
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartLayoutMode
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapeGeometryUtils
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapeLayoutMode
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetLayoutSpec
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 import org.junit.Assert.assertEquals
@@ -114,5 +117,62 @@ class WidgetSizeClampingTest {
             ChartLayoutMode.LARGE,
             WidgetLayoutSpec.resolveChartLayoutMode(240.dp, 120.dp)
         )
+    }
+
+    @Test
+    fun `shape widget resolves square preview dimensions preserving 1x1 vs 2x2 breakpoints`() {
+        val defaultShape = WidgetPreviewSizeUtils.resolvePreviewSize(PreviewWidgetType.SHAPE, null)
+        assertEquals(160.dp, defaultShape.width)
+        assertEquals(160.dp, defaultShape.height)
+
+        val microShape = WidgetPreviewSizeUtils.resolvePreviewSize(
+            widgetType = PreviewWidgetType.SHAPE,
+            placedSize = DpSize(72.dp, 76.dp),
+            maxStageWidth = 300.dp,
+            maxStageHeight = 184.dp
+        )
+        assertEquals(microShape.width, microShape.height)
+        assertTrue(microShape.width < WidgetLayoutSpec.shapeStandardBreakpoint)
+
+        val standardShape = WidgetPreviewSizeUtils.resolvePreviewSize(
+            widgetType = PreviewWidgetType.SHAPE,
+            placedSize = DpSize(190.dp, 210.dp),
+            maxStageWidth = 300.dp,
+            maxStageHeight = 184.dp
+        )
+        assertEquals(standardShape.width, standardShape.height)
+        assertTrue(standardShape.width >= WidgetLayoutSpec.shapeStandardBreakpoint)
+        assertEquals(176.dp, standardShape.width)
+    }
+
+    @Test
+    fun `resolveShapeLayoutMode maps exact square breakpoint boundaries`() {
+        assertEquals(
+            ShapeLayoutMode.MICRO,
+            WidgetLayoutSpec.resolveShapeLayoutMode(114.dp, 160.dp)
+        )
+        assertEquals(
+            ShapeLayoutMode.MICRO,
+            WidgetLayoutSpec.resolveShapeLayoutMode(160.dp, 114.dp)
+        )
+        assertEquals(
+            ShapeLayoutMode.STANDARD,
+            WidgetLayoutSpec.resolveShapeLayoutMode(115.dp, 115.dp)
+        )
+    }
+
+    @Test
+    fun `all widget shapes touch opposing 0-to-1 exact bounds per Android WL-1_1`() {
+        for (shape in WidgetShape.entries) {
+            val polygon = ShapeGeometryUtils.polygonFor(shape)
+            val bounds = FloatArray(4)
+            polygon.calculateBounds(bounds, approximate = false)
+            val touchesLeftRight = bounds[0] <= 0.005f && bounds[2] >= 0.995f
+            val touchesTopBottom = bounds[1] <= 0.005f && bounds[3] >= 0.995f
+            assertTrue(
+                "Shape $shape must touch at least two opposing edges; bounds=${bounds.toList()}",
+                touchesLeftRight || touchesTopBottom
+            )
+        }
     }
 }

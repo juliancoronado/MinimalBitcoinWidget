@@ -7,6 +7,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,6 +77,7 @@ fun MainScreen(
     onCustomizeWidgetClick: () -> Unit,
     onAddMinimalWidgetClick: () -> Unit,
     onAddChartWidgetClick: () -> Unit,
+    onAddShapeWidgetClick: () -> Unit = {},
     onAddWidgetSheetVisibilityChange: (Boolean) -> Unit = {},
 ) {
     var showAddWidgetSheet by remember { mutableStateOf(false) }
@@ -139,7 +142,8 @@ fun MainScreen(
             AddWidgetBottomSheet(
                 onDismissRequest = { showAddWidgetSheet = false },
                 onPinMinimal = onAddMinimalWidgetClick,
-                onPinChart = onAddChartWidgetClick
+                onPinChart = onAddChartWidgetClick,
+                onPinShape = onAddShapeWidgetClick
             )
         }
     }
@@ -235,6 +239,7 @@ fun AddWidgetBottomSheet(
     onDismissRequest: () -> Unit,
     onPinMinimal: () -> Unit,
     onPinChart: () -> Unit,
+    onPinShape: () -> Unit = {},
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -254,7 +259,7 @@ fun AddWidgetBottomSheet(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
                 verticalAlignment = Alignment.CenterVertically,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -280,7 +285,45 @@ fun AddWidgetBottomSheet(
                 }
             )
             SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+                verticalAlignment = Alignment.CenterVertically,
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    onDismissRequest()
+                    onPinShape()
+                },
+                leadingContent = {
+                    Box(
+                        modifier = Modifier.size(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .border(
+                                    width = 1.8.dp,
+                                    color = androidx.compose.material3.LocalContentColor.current,
+                                    shape = com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapeGeometryUtils.toComposeShape(
+                                        com.jcoronado.minimalbitcoinwidget.classes.WidgetShape.DIAGONAL_PILL
+                                    )
+                                )
+                        )
+                    }
+                },
+                content = {
+                    Text(
+                        text = stringResource(R.string.widget_preview_shape),
+                        fontWeight = FontWeight.Medium
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        text = stringResource(R.string.shape_widget_picker_description),
+                    )
+                }
+            )
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
                 verticalAlignment = Alignment.CenterVertically,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)

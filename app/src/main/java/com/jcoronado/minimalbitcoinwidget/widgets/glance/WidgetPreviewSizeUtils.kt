@@ -14,6 +14,8 @@ object WidgetPreviewSizeUtils {
 
     val DEFAULT_PRICE_PREVIEW_SIZE = DpSize(208.dp, 108.dp)
     val DEFAULT_CHART_PREVIEW_SIZE = DpSize(180.dp, 184.dp)
+    val DEFAULT_SHAPE_PREVIEW_SIZE = DpSize(160.dp, 160.dp)
+    val MICRO_SHAPE_PREVIEW_SIZE = DpSize(88.dp, 88.dp)
 
     /**
      * Reads the widget's actual placed portrait dimensions (in dp) from [AppWidgetManager.getAppWidgetOptions].
@@ -58,6 +60,7 @@ object WidgetPreviewSizeUtils {
         val defaultSize = when (widgetType) {
             PreviewWidgetType.PRICE -> DEFAULT_PRICE_PREVIEW_SIZE
             PreviewWidgetType.CHART -> DEFAULT_CHART_PREVIEW_SIZE
+            PreviewWidgetType.SHAPE -> DEFAULT_SHAPE_PREVIEW_SIZE
         }
 
         if (placedSize == null || placedSize.width <= 0.dp || placedSize.height <= 0.dp) {
@@ -92,6 +95,17 @@ object WidgetPreviewSizeUtils {
                 }
 
                 DpSize(width, height)
+            }
+            PreviewWidgetType.SHAPE -> {
+                val placedSide = minOf(placedSize.width, placedSize.height)
+                val maxSquareSide = minOf(safeMaxWidth, safeMaxHeight)
+                val standardBp = WidgetLayoutSpec.shapeStandardBreakpoint
+                val side = if (placedSide >= standardBp && maxSquareSide >= standardBp) {
+                    placedSide.coerceIn(standardBp, maxSquareSide.coerceAtMost(176.dp))
+                } else {
+                    placedSide.coerceIn(72.dp, maxSquareSide.coerceAtMost(standardBp - 4.dp))
+                }
+                DpSize(side, side)
             }
         }
     }

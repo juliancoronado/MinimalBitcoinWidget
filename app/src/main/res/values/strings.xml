@@ -8,6 +8,8 @@
     <string name="glance_widget_picker_description">View the current Bitcoin price</string>
     <string name="chart_widget_picker_name" translatable="false">Chart Widget (Beta)</string>
     <string name="chart_widget_picker_description">View the current Bitcoin price with a chart</string>
+    <string name="shape_widget_picker_name" translatable="false">Shape Widget</string>
+    <string name="shape_widget_picker_description">Compact Bitcoin price in expressive shapes</string>
 
     <!-- Navigation Pages -->
     <string name="dashboard" translatable="false">Dashboard</string>
@@ -54,6 +56,12 @@
     <string name="widget_font_preview_header">Preview</string>
     <string name="widget_preview_price">Price</string>
     <string name="widget_preview_chart">Chart</string>
+    <string name="widget_preview_shape">Shape</string>
+    <string name="widget_shape">Shape</string>
+    <string name="widget_shape_circle">Circle</string>
+    <string name="widget_shape_rounded_square">Square</string>
+    <string name="widget_shape_diagonal_pill">Pill</string>
+    <string name="widget_shape_cookie_4">Cookie</string>
     <string name="widget_font_options_header">Available Fonts</string>
     <string name="widget_font_icon_description">Widget font icon</string>
     <string name="customize_widget_icon_description">Customize widget icon</string>
@@ -150,6 +158,7 @@
     <string name="your_widgets_title">Your Widgets</string>
     <string name="widget_name_price">Price Widget</string>
     <string name="widget_name_chart">Chart Widget</string>
+    <string name="widget_name_shape">Shape Widget</string>
     <string name="customize_widget_add_first_hint">Add a widget to get started</string>
 
     <!-- Email / Contact -->

@@ -72,4 +72,40 @@ class FormatUtilsTest {
         val cleaned = formatted.replace("\u00A0", " ").replace(" ", "")
         assertEquals("$52,849.10", cleaned)
     }
+
+    @Test
+    fun `formatCompactPriceSeparated abbreviates thousands with one decimal`() {
+        val formatted = FormatUtils.formatCompactPriceSeparated(96432.50, "USD")
+        assertEquals("$", formatted.symbol)
+        assertEquals("96.4k", formatted.price)
+    }
+
+    @Test
+    fun `formatCompactPriceSeparated abbreviates 100k plus without decimal`() {
+        val formatted = FormatUtils.formatCompactPriceSeparated(104250.0, "USD")
+        assertEquals("$", formatted.symbol)
+        assertEquals("104k", formatted.price)
+    }
+
+    @Test
+    fun `formatCompactPriceSeparated abbreviates millions for JPY`() {
+        val formatted = FormatUtils.formatCompactPriceSeparated(14920000.0, "JPY")
+        assertEquals("¥", formatted.symbol)
+        assertEquals("14.9M", formatted.price)
+    }
+
+    @Test
+    fun `formatCompactPriceSeparated formats sub-1k values cleanly`() {
+        val formatted = FormatUtils.formatCompactPriceSeparated(850.4, "USD")
+        assertEquals("$", formatted.symbol)
+        assertEquals("850", formatted.price)
+    }
+
+    @Test
+    fun `formatCompactChange formats single and double digit percentages concisely`() {
+        assertEquals("2.4%", FormatUtils.formatCompactChange(2.43))
+        assertEquals("1.8%", FormatUtils.formatCompactChange(-1.82))
+        assertEquals("12%", FormatUtils.formatCompactChange(12.4))
+        assertEquals("0.0%", FormatUtils.formatCompactChange(0.0))
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,15 +73,18 @@ import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.ui.components.LiveWidgetPreview
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapeGeometryUtils
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 
 enum class PreviewWidgetType(@StringRes val labelResId: Int) {
     PRICE(R.string.widget_preview_price),
-    CHART(R.string.widget_preview_chart)
+    CHART(R.string.widget_preview_chart),
+    SHAPE(R.string.widget_preview_shape)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -92,6 +98,7 @@ fun CustomizeWidgetScreen(
     currentTheme: WidgetTheme = WidgetTheme.SYSTEM,
     currentTransparentBackground: Boolean = false,
     currentTransparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT,
+    currentShape: WidgetShape = WidgetShape.DEFAULT,
     price: Double,
     percentageChange: Double,
     currency: String,
@@ -107,16 +114,20 @@ fun CustomizeWidgetScreen(
     var selectedPriceSize by remember(currentPriceSize) { mutableStateOf(currentPriceSize) }
     var selectedColorStyle by remember(currentColorStyle) { mutableStateOf(currentColorStyle) }
     var selectedTheme by remember(currentTheme) { mutableStateOf(currentTheme) }
-    var selectedTransparentBackground by remember(currentTransparentBackground) { mutableStateOf(currentTransparentBackground) }
+    var selectedTransparentBackground by remember(currentTransparentBackground) {
+        mutableStateOf(if (widgetType == PreviewWidgetType.SHAPE) false else currentTransparentBackground)
+    }
     var selectedTransparentTextColor by remember(currentTransparentTextColor) { mutableStateOf(currentTransparentTextColor) }
+    var selectedShape by remember(currentShape) { mutableStateOf(currentShape) }
 
     val selectedStyle = WidgetStyleConfig.fromEnums(
         font = selectedFont,
         priceSize = selectedPriceSize,
         colorStyle = selectedColorStyle,
         theme = selectedTheme,
-        transparentBackground = selectedTransparentBackground,
-        transparentTextColor = selectedTransparentTextColor
+        transparentBackground = if (widgetType == PreviewWidgetType.SHAPE) false else selectedTransparentBackground,
+        transparentTextColor = selectedTransparentTextColor,
+        shape = selectedShape
     )
 
     val isDefault = selectedStyle == WidgetStyleConfig.APP_DEFAULT
@@ -130,6 +141,7 @@ fun CustomizeWidgetScreen(
                             when (widgetType) {
                                 PreviewWidgetType.PRICE -> R.string.widget_name_price
                                 PreviewWidgetType.CHART -> R.string.widget_name_chart
+                                PreviewWidgetType.SHAPE -> R.string.widget_name_shape
                             }
                         ),
                         style = MaterialTheme.typography.titleLarge,
@@ -157,6 +169,7 @@ fun CustomizeWidgetScreen(
                             selectedTheme = WidgetTheme.DEFAULT
                             selectedTransparentBackground = false
                             selectedTransparentTextColor = WidgetTransparentTextColor.DEFAULT
+                            selectedShape = WidgetShape.DEFAULT
                         },
                         enabled = !isDefault
                     ) {
@@ -223,6 +236,7 @@ fun CustomizeWidgetScreen(
                             selectedTheme = selectedTheme,
                             selectedTransparentBackground = selectedTransparentBackground,
                             selectedTransparentTextColor = selectedTransparentTextColor,
+                            selectedShape = selectedShape,
                             price = if (price > 0.0) price else AppConstants.PREVIEW_PLACEHOLDER_PRICE,
                             percentageChange = if (price > 0.0) percentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
                             currency = currency.ifBlank { "USD" },
@@ -248,10 +262,95 @@ fun CustomizeWidgetScreen(
                 val colors =
                     ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
 
+                if (widgetType == PreviewWidgetType.SHAPE) {
+                    val shapeEntries = WidgetShape.entries
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        SectionHeader(
+                            title = stringResource(R.string.widget_shape),
+                            top = true
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            shapeEntries.forEach { shape ->
+                                val isSelected = (shape == selectedShape)
+                                val containerColor by animateColorAsState(
+                                    targetValue = if (isSelected) {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                    animationSpec = tween(durationMillis = 200),
+                                    label = "shapeCardBg"
+                                )
+                                val silhouetteColor by animateColorAsState(
+                                    targetValue = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    },
+                                    animationSpec = tween(durationMillis = 200),
+                                    label = "shapeSilhouette"
+                                )
+                                val borderColor by animateColorAsState(
+                                    targetValue = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                    animationSpec = tween(durationMillis = 200),
+                                    label = "shapeBorder"
+                                )
+                                val composeShape = remember(shape) {
+                                    ShapeGeometryUtils.toComposeShape(shape)
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(containerColor)
+                                        .border(
+                                            width = 1.5.dp,
+                                            color = borderColor,
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        .clickable {
+                                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                            selectedShape = shape
+                                        }
+                                        .padding(vertical = 12.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(composeShape)
+                                            .background(silhouetteColor)
+                                    )
+                                    Text(
+                                        text = stringResource(shape.labelResId),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     SectionHeader(
                         title = stringResource(R.string.widget_font),
-                        top = true
+                        top = widgetType != PreviewWidgetType.SHAPE
                     )
 
                     fontEntries.forEachIndexed { index, font ->
@@ -355,38 +454,40 @@ fun CustomizeWidgetScreen(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    SectionHeader(
-                        title = stringResource(R.string.widget_background)
-                    )
+                if (widgetType != PreviewWidgetType.SHAPE) {
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        SectionHeader(
+                            title = stringResource(R.string.widget_background)
+                        )
 
-                    SegmentedListItem(
-                        onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            selectedTransparentBackground = !selectedTransparentBackground
-                        },
-                        colors = colors,
-                        shapes = ListItemDefaults.segmentedShapes(
-                            index = 0,
-                            count = 1
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = {
-                            Text(
-                                text = stringResource(R.string.widget_colors_transparent),
-                                fontWeight = FontWeight.Medium
-                            )
-                        },
-                        trailingContent = {
-                            Switch(
-                                checked = selectedTransparentBackground,
-                                onCheckedChange = null
-                            )
-                        }
-                    )
+                        SegmentedListItem(
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                selectedTransparentBackground = !selectedTransparentBackground
+                            },
+                            colors = colors,
+                            shapes = ListItemDefaults.segmentedShapes(
+                                index = 0,
+                                count = 1
+                            ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = {
+                                Text(
+                                    text = stringResource(R.string.widget_colors_transparent),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            },
+                            trailingContent = {
+                                Switch(
+                                    checked = selectedTransparentBackground,
+                                    onCheckedChange = null
+                                )
+                            }
+                        )
+                    }
                 }
 
-                if (selectedTransparentBackground) {
+                if (widgetType != PreviewWidgetType.SHAPE && selectedTransparentBackground) {
                     val textColorEntries = WidgetTransparentTextColor.entries
 
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -489,6 +590,7 @@ private val MINIMAL_PREVIEW_HEIGHT = WidgetPreviewSizeUtils.DEFAULT_PRICE_PREVIE
 
 private val CHART_PREVIEW_WIDTH = WidgetPreviewSizeUtils.DEFAULT_CHART_PREVIEW_SIZE.width
 private val CHART_PREVIEW_HEIGHT = WidgetPreviewSizeUtils.DEFAULT_CHART_PREVIEW_SIZE.height
+private val SHAPE_PREVIEW_SIZE = WidgetPreviewSizeUtils.DEFAULT_SHAPE_PREVIEW_SIZE
 
 @Composable
 internal fun WallpaperPreviewStage(
@@ -597,6 +699,7 @@ internal fun GlanceWidgetPreviewCard(
     selectedTheme: WidgetTheme,
     selectedTransparentBackground: Boolean = false,
     selectedTransparentTextColor: WidgetTransparentTextColor,
+    selectedShape: WidgetShape = WidgetShape.DEFAULT,
     price: Double,
     percentageChange: Double,
     currency: String,
@@ -626,6 +729,7 @@ internal fun GlanceWidgetPreviewCard(
     val previewSize = previewSizeOverride ?: when (selectedWidgetType) {
         PreviewWidgetType.PRICE -> DpSize(MINIMAL_PREVIEW_WIDTH, MINIMAL_PREVIEW_HEIGHT)
         PreviewWidgetType.CHART -> DpSize(CHART_PREVIEW_WIDTH, CHART_PREVIEW_HEIGHT)
+        PreviewWidgetType.SHAPE -> SHAPE_PREVIEW_SIZE
     }
 
     val isTransparent = selectedTransparentBackground
@@ -663,6 +767,7 @@ internal fun GlanceWidgetPreviewCard(
                 selectedTheme = selectedTheme,
                 selectedTransparentBackground = selectedTransparentBackground,
                 selectedTransparentTextColor = selectedTransparentTextColor,
+                selectedShape = selectedShape,
                 price = price,
                 percentageChange = percentageChange,
                 currency = currency,
@@ -674,30 +779,36 @@ internal fun GlanceWidgetPreviewCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .drawBehind {
-                        val cornerPx = widgetCornerRadius.toPx()
-                        val solidAlpha = 1f - transparentBorderAlpha
-                        if (solidAlpha > 0f) {
-                            drawRoundRect(
-                                color = solidOutlineColor.copy(alpha = solidOutlineColor.alpha * solidAlpha),
-                                cornerRadius = CornerRadius(cornerPx, cornerPx),
-                                style = Stroke(width = 1.dp.toPx())
-                            )
-                        }
-                        if (transparentBorderAlpha > 0f) {
-                            drawRoundRect(
-                                color = dashedOutlineColor.copy(alpha = dashedOutlineColor.alpha * transparentBorderAlpha),
-                                cornerRadius = CornerRadius(cornerPx, cornerPx),
-                                style = Stroke(
-                                    width = 1.25.dp.toPx(),
-                                    pathEffect = PathEffect.dashPathEffect(
-                                        floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
-                                        0f
+                    .then(
+                        if (selectedWidgetType != PreviewWidgetType.SHAPE) {
+                            Modifier.drawBehind {
+                                val cornerPx = widgetCornerRadius.toPx()
+                                val solidAlpha = 1f - transparentBorderAlpha
+                                if (solidAlpha > 0f) {
+                                    drawRoundRect(
+                                        color = solidOutlineColor.copy(alpha = solidOutlineColor.alpha * solidAlpha),
+                                        cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                        style = Stroke(width = 1.dp.toPx())
                                     )
-                                )
-                            )
+                                }
+                                if (transparentBorderAlpha > 0f) {
+                                    drawRoundRect(
+                                        color = dashedOutlineColor.copy(alpha = dashedOutlineColor.alpha * transparentBorderAlpha),
+                                        cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                        style = Stroke(
+                                            width = 1.25.dp.toPx(),
+                                            pathEffect = PathEffect.dashPathEffect(
+                                                floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
+                                                0f
+                                            )
+                                        )
+                                    )
+                                }
+                            }
+                        } else {
+                            Modifier
                         }
-                    }
+                    )
                     .then(
                         if (onPreviewClick != null) {
                             Modifier.clickable(

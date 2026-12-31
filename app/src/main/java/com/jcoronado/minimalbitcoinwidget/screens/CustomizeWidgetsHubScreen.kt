@@ -139,7 +139,7 @@ private fun PlacedWidgetHubCard(
     onClick: () -> Unit
 ) {
     val style = widgetInfo.style
-    val isTransparent = style.transparentBackground
+    val isTransparent = widgetInfo.widgetType != PreviewWidgetType.SHAPE && style.transparentBackground
     val isDarkWallpaper = style.transparentTextColor == WidgetTransparentTextColor.LIGHT
 
     Surface(
@@ -177,6 +177,7 @@ private fun PlacedWidgetHubCard(
                         selectedTheme = style.theme,
                         selectedTransparentBackground = style.transparentBackground,
                         selectedTransparentTextColor = style.transparentTextColor,
+                        selectedShape = style.shape,
                         price = if (price > 0.0) price else AppConstants.PREVIEW_PLACEHOLDER_PRICE,
                         percentageChange = if (price > 0.0) percentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
                         currency = currency.ifBlank { "USD" },
@@ -198,6 +199,7 @@ private fun PlacedWidgetHubCard(
                     val widgetName = when (widgetInfo.widgetType) {
                         PreviewWidgetType.PRICE -> stringResource(R.string.widget_name_price)
                         PreviewWidgetType.CHART -> stringResource(R.string.widget_name_chart)
+                        PreviewWidgetType.SHAPE -> stringResource(R.string.widget_name_shape)
                     }
                     Text(
                         text = widgetName,
@@ -206,7 +208,7 @@ private fun PlacedWidgetHubCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = formatWidgetStyleSummary(style),
+                        text = formatWidgetStyleSummary(widgetInfo.widgetType, style),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -222,14 +224,24 @@ private fun PlacedWidgetHubCard(
 }
 
 @Composable
-private fun formatWidgetStyleSummary(style: WidgetStyleConfig): String {
+private fun formatWidgetStyleSummary(
+    widgetType: PreviewWidgetType,
+    style: WidgetStyleConfig
+): String {
     if (style == WidgetStyleConfig.APP_DEFAULT) {
-        return stringResource(R.string.widget_size_default)
+        return if (widgetType == PreviewWidgetType.SHAPE) {
+            stringResource(style.shape.labelResId)
+        } else {
+            stringResource(R.string.widget_size_default)
+        }
     }
 
     val parts = buildList {
+        if (widgetType == PreviewWidgetType.SHAPE) {
+            add(stringResource(style.shape.labelResId))
+        }
         add(stringResource(style.colorStyle.labelResId))
-        if (style.transparentBackground) {
+        if (widgetType != PreviewWidgetType.SHAPE && style.transparentBackground) {
             add(stringResource(R.string.widget_colors_transparent))
             add(stringResource(style.transparentTextColor.labelResId))
         } else {

@@ -9,7 +9,10 @@ import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,14 +39,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path as ComposePath
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -65,16 +73,20 @@ import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType
 import com.jcoronado.minimalbitcoinwidget.ui.theme.darkScheme
 import com.jcoronado.minimalbitcoinwidget.ui.theme.lightScheme
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
+import com.jcoronado.minimalbitcoinwidget.utils.FormattedPrice
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartBitmapRenderer
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartFillStyle
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartLayoutMode
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.GlanceColorScheme
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapeGeometryUtils
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapeLayoutMode
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetBitmapUtils
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetLayoutSpec
 
@@ -184,6 +196,7 @@ internal fun LiveWidgetPreview(
     selectedTheme: WidgetTheme,
     selectedTransparentBackground: Boolean = false,
     selectedTransparentTextColor: WidgetTransparentTextColor,
+    selectedShape: WidgetShape = WidgetShape.DEFAULT,
     price: Double,
     percentageChange: Double,
     currency: String,
@@ -191,10 +204,11 @@ internal fun LiveWidgetPreview(
     sparklinePrices: List<Double>,
     modifier: Modifier = Modifier
 ) {
+    val effectiveTransparent = if (widgetType == PreviewWidgetType.SHAPE) false else selectedTransparentBackground
     val targetPalette = resolvePreviewPalette(
         colorStyle = selectedColorStyle,
         widgetTheme = selectedTheme,
-        transparentBackground = selectedTransparentBackground,
+        transparentBackground = effectiveTransparent,
         transparentTextColor = selectedTransparentTextColor
     )
     val palette = animatePreviewPalette(targetPalette)
@@ -205,35 +219,51 @@ internal fun LiveWidgetPreview(
     val systemTypography = rememberSystemWidgetTypography()
 
     CompositionLocalProvider(LocalSystemWidgetTypography provides systemTypography) {
-        Box(
-            modifier = modifier
-                .clip(widgetShape)
-                .background(palette.widgetBackground)
-        ) {
-            when (widgetType) {
-                PreviewWidgetType.PRICE -> {
-                    PriceWidgetLiveContent(
-                        price = price,
-                        changePercentage = percentageChange,
-                        currency = currency,
-                        intervalLabelResId = intervalLabelResId,
-                        font = selectedFont,
-                        priceSize = selectedPriceSize,
-                        palette = palette
-                    )
-                }
-                PreviewWidgetType.CHART -> {
-                    ChartWidgetLiveContent(
-                        size = previewSize,
-                        price = price,
-                        changePercentage = percentageChange,
-                        currency = currency,
-                        intervalLabelResId = intervalLabelResId,
-                        sparklinePrices = effectiveSparkline,
-                        font = selectedFont,
-                        priceSize = selectedPriceSize,
-                        palette = palette
-                    )
+        if (widgetType == PreviewWidgetType.SHAPE) {
+            ShapeWidgetLiveContent(
+                size = previewSize,
+                shape = selectedShape,
+                price = price,
+                changePercentage = percentageChange,
+                currency = currency,
+                intervalLabelResId = intervalLabelResId,
+                font = selectedFont,
+                priceSize = selectedPriceSize,
+                palette = palette,
+                modifier = modifier
+            )
+        } else {
+            Box(
+                modifier = modifier
+                    .clip(widgetShape)
+                    .background(palette.widgetBackground)
+            ) {
+                when (widgetType) {
+                    PreviewWidgetType.PRICE -> {
+                        PriceWidgetLiveContent(
+                            price = price,
+                            changePercentage = percentageChange,
+                            currency = currency,
+                            intervalLabelResId = intervalLabelResId,
+                            font = selectedFont,
+                            priceSize = selectedPriceSize,
+                            palette = palette
+                        )
+                    }
+                    PreviewWidgetType.CHART -> {
+                        ChartWidgetLiveContent(
+                            size = previewSize,
+                            price = price,
+                            changePercentage = percentageChange,
+                            currency = currency,
+                            intervalLabelResId = intervalLabelResId,
+                            sparklinePrices = effectiveSparkline,
+                            font = selectedFont,
+                            priceSize = selectedPriceSize,
+                            palette = palette
+                        )
+                    }
+                    PreviewWidgetType.SHAPE -> Unit
                 }
             }
         }
@@ -1008,5 +1038,298 @@ private fun MorphingWidgetText(
                 )
             )
         )
+    }
+}
+
+@SuppressLint("DiscouragedApi", "LocalContextResourcesRead")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShapeWidgetLiveContent(
+    size: DpSize,
+    shape: WidgetShape,
+    price: Double,
+    changePercentage: Double,
+    currency: String,
+    @StringRes intervalLabelResId: Int,
+    font: WidgetFont,
+    priceSize: WidgetPriceSize,
+    palette: PreviewWidgetPalette,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val squareSide = minOf(size.width, size.height).coerceAtLeast(48.dp)
+    val systemCornerRadiusDp = remember(context, density) {
+        val systemRadiusId = context.resources.getIdentifier(
+            "system_app_widget_background_radius", "dimen", "android"
+        )
+        if (Build.VERSION.SDK_INT >= 31 && systemRadiusId != 0) {
+            with(density) { context.resources.getDimension(systemRadiusId).toDp() }
+        } else {
+            16.dp
+        }
+    }
+    val squareCornerFraction = (systemCornerRadiusDp.value / squareSide.value).coerceIn(0.05f, 0.45f)
+
+    val layoutMode = WidgetLayoutSpec.resolveShapeLayoutMode(size.width, size.height)
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val animatedScale by animateFloatAsState(
+        targetValue = priceSize.scaleFactor,
+        animationSpec = spatialSpec,
+        label = "shapePriceScale"
+    )
+    val animatedInsetFraction by animateFloatAsState(
+        targetValue = ShapeGeometryUtils.contentSafeInsetFraction(shape),
+        animationSpec = spatialSpec,
+        label = "shapeSafeInset"
+    )
+
+    var fromShape by remember { mutableStateOf(shape) }
+    var toShape by remember { mutableStateOf(shape) }
+    val morphProgress = remember { Animatable(1f) }
+    val morphPath = remember { ComposePath() }
+
+    val morphSpringSpec = remember {
+        spring<Float>(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    }
+
+    LaunchedEffect(shape) {
+        if (shape != toShape) {
+            fromShape = toShape
+            toShape = shape
+            morphProgress.snapTo(0f)
+            morphProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = morphSpringSpec
+            )
+        }
+    }
+
+    val activeMorph = remember(fromShape, toShape, squareCornerFraction) {
+        ShapeGeometryUtils.morphBetween(fromShape, toShape, squareCornerFraction)
+    }
+    val safeInsetDp = (squareSide.value * animatedInsetFraction).dp
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(squareSide)
+                .drawBehind {
+                    ShapeGeometryUtils.populateMorphPath(
+                        path = morphPath,
+                        morph = activeMorph,
+                        progress = morphProgress.value,
+                        width = this.size.width,
+                        height = this.size.height
+                    )
+                    drawPath(
+                        path = morphPath,
+                        color = palette.widgetBackground
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(safeInsetDp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                when (layoutMode) {
+                    ShapeLayoutMode.MICRO -> {
+                        val compactPrice = remember(price, currency) {
+                            FormatUtils.formatCompactPriceSeparated(price, currency)
+                        }
+                        val priceSp = WidgetLayoutSpec.ShapeMicro.priceFontSp * animatedScale
+                        val symbolSp = WidgetLayoutSpec.ShapeMicro.symbolFontSp * animatedScale
+
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_currency_bitcoin_24),
+                            contentDescription = null,
+                            tint = palette.secondary,
+                            modifier = Modifier.size(WidgetLayoutSpec.ShapeMicro.iconSize)
+                        )
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeMicro.verticalGap))
+                        ShapePreviewPriceRow(
+                            formattedPrice = compactPrice,
+                            priceSp = priceSp,
+                            symbolSp = symbolSp,
+                            symbolSpacing = 1.dp,
+                            font = font,
+                            color = palette.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeMicro.verticalGap))
+                        ShapePreviewMicroChange(
+                            changePercentage = changePercentage,
+                            font = font,
+                            palette = palette
+                        )
+                    }
+                    ShapeLayoutMode.STANDARD -> {
+                        val displayPrice = remember(price, currency) {
+                            val full = FormatUtils.formatPriceSeparated(price, currency)
+                            if (full.price.length + full.symbol.length <= WidgetLayoutSpec.ShapeStandard.fullPriceMaxChars) {
+                                full
+                            } else {
+                                FormatUtils.formatCompactPriceSeparated(price, currency)
+                            }
+                        }
+                        val (priceSp, symbolSp) = WidgetBitmapUtils.getWidgetPriceFontSize(
+                            formattedPrice = displayPrice,
+                            scaleFactor = animatedScale * WidgetLayoutSpec.ShapeStandard.priceScaleFactor
+                        )
+                        val intervalText = stringResource(intervalLabelResId)
+                        val headerText = "${currency.uppercase()} · $intervalText"
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_currency_bitcoin_24),
+                                contentDescription = null,
+                                tint = palette.secondary,
+                                modifier = Modifier.size(WidgetLayoutSpec.ShapeStandard.headerIconSize)
+                            )
+                            Spacer(modifier = Modifier.width(WidgetLayoutSpec.ShapeStandard.headerIconSpacing))
+                            MorphingWidgetText(
+                                text = headerText,
+                                font = font,
+                                fontSizeSp = WidgetLayoutSpec.ShapeStandard.headerFontSp,
+                                color = palette.secondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeStandard.verticalGap))
+                        ShapePreviewPriceRow(
+                            formattedPrice = displayPrice,
+                            priceSp = priceSp,
+                            symbolSp = symbolSp,
+                            symbolSpacing = WidgetLayoutSpec.priceSymbolSpacing,
+                            font = font,
+                            color = palette.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(WidgetLayoutSpec.ShapeStandard.verticalGap))
+                        ShapePreviewStandardChangePill(
+                            changePercentage = changePercentage,
+                            font = font,
+                            palette = palette
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShapePreviewPriceRow(
+    formattedPrice: FormattedPrice,
+    priceSp: Float,
+    symbolSp: Float,
+    symbolSpacing: Dp,
+    font: WidgetFont,
+    color: Color
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (formattedPrice.symbolAtStart) {
+            MorphingWidgetText(text = formattedPrice.symbol, font = font, fontSizeSp = symbolSp, color = color)
+            Spacer(modifier = Modifier.width(symbolSpacing))
+            MorphingWidgetText(text = formattedPrice.price, font = font, fontSizeSp = priceSp, color = color)
+        } else {
+            MorphingWidgetText(text = formattedPrice.price, font = font, fontSizeSp = priceSp, color = color)
+            Spacer(modifier = Modifier.width(symbolSpacing))
+            MorphingWidgetText(text = formattedPrice.symbol, font = font, fontSizeSp = symbolSp, color = color)
+        }
+    }
+}
+
+@Composable
+private fun ShapePreviewMicroChange(
+    changePercentage: Double,
+    font: WidgetFont,
+    palette: PreviewWidgetPalette
+) {
+    val (iconRes, trendColor) = when {
+        changePercentage > 0 -> Pair(R.drawable.rounded_trending_up_24, palette.primary)
+        changePercentage < 0 -> Pair(R.drawable.rounded_trending_down_24, palette.error)
+        else -> Pair(R.drawable.rounded_trending_flat_24, palette.secondary)
+    }
+    val changeText = remember(changePercentage) {
+        FormatUtils.formatCompactChange(changePercentage)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = trendColor,
+            modifier = Modifier.size(WidgetLayoutSpec.ShapeMicro.changeIconSize)
+        )
+        Spacer(modifier = Modifier.width(WidgetLayoutSpec.ShapeMicro.changeIconSpacing))
+        MorphingWidgetText(
+            text = changeText,
+            font = font,
+            fontSizeSp = WidgetLayoutSpec.ShapeMicro.changeFontSp,
+            color = trendColor
+        )
+    }
+}
+
+@SuppressLint("DefaultLocale")
+@Composable
+private fun ShapePreviewStandardChangePill(
+    changePercentage: Double,
+    font: WidgetFont,
+    palette: PreviewWidgetPalette
+) {
+    val (iconRes, contentColor, containerColor) = when {
+        changePercentage > 0 -> Triple(
+            R.drawable.rounded_trending_up_24,
+            palette.onPrimaryContainer,
+            palette.primaryContainer
+        )
+        changePercentage < 0 -> Triple(
+            R.drawable.rounded_trending_down_24,
+            palette.onErrorContainer,
+            palette.errorContainer
+        )
+        else -> Triple(
+            R.drawable.rounded_trending_flat_24,
+            palette.onSurfaceVariant,
+            palette.surfaceVariant
+        )
+    }
+    val changeText = String.format("%.2f%%", changePercentage)
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(WidgetLayoutSpec.ShapeStandard.pillCornerRadius))
+            .background(containerColor)
+            .padding(
+                horizontal = WidgetLayoutSpec.ShapeStandard.pillHorizontalPadding,
+                vertical = WidgetLayoutSpec.ShapeStandard.pillVerticalPadding
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier
+                    .size(WidgetLayoutSpec.ShapeStandard.pillIconSize)
+                    .padding(top = WidgetLayoutSpec.ShapeStandard.pillIconTopPadding)
+            )
+            Spacer(modifier = Modifier.width(WidgetLayoutSpec.ShapeStandard.pillIconSpacing))
+            MorphingWidgetText(
+                text = changeText,
+                font = font,
+                fontSizeSp = WidgetLayoutSpec.ShapeStandard.pillFontSizeSp,
+                color = contentColor
+            )
+        }
     }
 }

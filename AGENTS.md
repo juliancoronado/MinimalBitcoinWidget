@@ -29,7 +29,7 @@ Key directories and files:
 - **`data/`**: Data layer containing `PriceRepository.kt` for centralizing API requests (OkHttp/Gson), caching, and mock UI data logic, and `Resource.kt` for standardized API result state management (`Success`, `Error`, `Loading`).
 - **`screens/` & `ui/`**: Jetpack Compose UI screens, theming, and reusable components.
 - **`viewmodels/`**: ViewModels (e.g., `PriceViewModel`) that handle business logic, UI state, and bridge the data to the widgets.
-- **`widgets/`**: Contains widget implementations. Divided into Glance widgets (`PriceWidget`, `ChartPriceWidget`) and legacy implementations (`LegacyPriceWidget`).
+- **`widgets/`**: Contains widget implementations. Divided into Glance widgets (`PriceWidget`, `ChartPriceWidget`, `ShapePriceWidget`) and legacy implementations (`LegacyPriceWidget`).
 - **`workers/`**: Contains `PriceUpdateWorker.kt` which uses WorkManager to periodically fetch Bitcoin prices in the background via `PriceRepository`.
 - **`utils/`**: Utility functions such as `FormatUtils.kt` for centralized price, currency symbol disambiguation, and percentage change formatting.
 - **`classes/`**: Data models, constants (`AppConstants`), preference keys (`Prefs`), and API configuration (`Api`).
@@ -46,8 +46,8 @@ Key directories and files:
 ### 2. Widget Development
 
 - Prefer **Jetpack Glance** for building and updating widget UI. Maintain existing legacy XML for backwards compatibility.
-- **Per-Widget Styling**: Glance widget states are stored per `GlanceId` via `PriceWidgetStateDefinition` (`DataStoreFactory` per `fileKey`, evicted in `onDelete`). Every new widget starts at `WidgetStyleConfig.APP_DEFAULT` (App Default font, Default price size, Dynamic colors, System Default theme), and each widget independently preserves its own 5 `WidgetStyleConfig` keys across price refreshes and errors (with a one-time migration from legacy v3.6/v3.7 global `SharedPreferences` keys via `MIGRATED_PER_WIDGET_STYLE_V1`).
-- **Live Preview Parity**: `LiveWidgetPreview` (`ui/components/LiveWidgetPreview.kt`) renders an animated Jetpack Compose mirror of `PriceWidget` and `ChartPriceWidget` inside `CustomizeWidgetScreen` and `CustomizeWidgetsHubScreen`. All shared paddings, icon sizes, sparkline stroke widths, price scale factors, and responsive breakpoints live in `WidgetLayoutSpec` (`widgets/glance/WidgetLayoutSpec.kt`) — update `WidgetLayoutSpec` and keep `LiveWidgetPreview` in sync whenever modifying Glance widget layouts.
+- **Per-Widget Styling**: Glance widget states are stored per `GlanceId` via `PriceWidgetStateDefinition` (`DataStoreFactory` per `fileKey`, evicted in `onDelete`). Every new widget starts at `WidgetStyleConfig.APP_DEFAULT` (App Default font, Default price size, Dynamic colors, System Default theme, Pill shape for `ShapePriceWidget`), and each widget independently preserves its own `WidgetStyleConfig` keys across price refreshes and errors (with a one-time migration from legacy v3.6/v3.7 global `SharedPreferences` keys via `MIGRATED_PER_WIDGET_STYLE_V1`).
+- **Live Preview Parity**: `LiveWidgetPreview` (`ui/components/LiveWidgetPreview.kt`) renders an animated Jetpack Compose mirror of `PriceWidget`, `ChartPriceWidget`, and `ShapePriceWidget` inside `CustomizeWidgetScreen` and `CustomizeWidgetsHubScreen`. All shared paddings, icon sizes, sparkline stroke widths, price scale factors, and responsive breakpoints live in `WidgetLayoutSpec` (`widgets/glance/WidgetLayoutSpec.kt`), and shared Material 3 Expressive polygon geometries live in `ShapeGeometryUtils` (`widgets/glance/ShapeGeometryUtils.kt`) — update these and keep `LiveWidgetPreview` in sync whenever modifying Glance widget layouts.
 - Ensure state updates (like new price data or errors) are propagated to both Glance and legacy widgets where necessary. Widget states are often managed through `PriceViewModel` helper functions.
 
 ### 3. Background Processing & Networking

@@ -118,11 +118,13 @@ class ChartBitmapRendererTest {
     }
 
     @Test
-    fun `PreviewWidgetType entries contain valid string resources for Price and Chart`() {
+    fun `PreviewWidgetType entries contain valid string resources for Price, Chart, and Shape`() {
         val entries = com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType.entries
-        assertEquals(2, entries.size)
+        assertEquals(3, entries.size)
         assertEquals(R.string.widget_preview_price, com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType.PRICE.labelResId)
         assertEquals(R.string.widget_preview_chart, com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType.CHART.labelResId)
+        assertEquals(R.string.widget_preview_shape, com.jcoronado.minimalbitcoinwidget.screens.PreviewWidgetType.SHAPE.labelResId)
+        assertNotNull(com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapePriceWidget())
     }
 
     @Test

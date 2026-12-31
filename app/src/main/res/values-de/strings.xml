@@ -130,4 +130,12 @@
     <string name="debug_apply_btn">Änderungen anwenden</string>
     <string name="debug_mock_ui_applied">Mock-UI-Zustand angewendet</string>
     <string name="chart_unavailable_30d">Diagramm für 30D-Intervall nicht verfügbar</string>
+    <string name="shape_widget_picker_description">Kompakter Bitcoin-Preis in ausdrucksstarken Formen</string>
+    <string name="widget_preview_shape">Form</string>
+    <string name="widget_name_shape">Form-Widget</string>
+    <string name="widget_shape">Form</string>
+    <string name="widget_shape_circle">Kreis</string>
+    <string name="widget_shape_rounded_square">Quadrat</string>
+    <string name="widget_shape_diagonal_pill">Pille</string>
+    <string name="widget_shape_cookie_4">Keks</string>
 </resources>

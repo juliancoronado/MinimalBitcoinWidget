@@ -61,6 +61,20 @@
                 android:resource="@xml/chart_price_widget_info" />
         </receiver>
 
+        <!-- Glance Shape Price Widget Code (Material 3 Expressive) -->
+        <receiver
+            android:name=".widgets.glance.ShapePriceWidgetReceiver"
+            android:label="@string/shape_widget_picker_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/shape_price_widget_info" />
+        </receiver>
+
         <!-- Package Update Receiver (re-renders widgets from cache on app update) -->
         <receiver
             android:name=".receivers.PackageUpdateReceiver"

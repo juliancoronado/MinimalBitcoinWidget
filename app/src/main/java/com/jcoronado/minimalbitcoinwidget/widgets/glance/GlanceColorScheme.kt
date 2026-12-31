@@ -298,4 +298,42 @@ object GlanceColorScheme {
 
         return modifier.background(ImageProvider(bgDrawable))
     }
+
+    /**
+     * Resolves the fill [androidx.glance.unit.ColorProvider] used to tint the white polygon
+     * mask bitmap in [ShapePriceWidget], preserving native Dynamic Color and day/night updates.
+     */
+    @Composable
+    fun shapeBackgroundColorProvider(
+        colorStyle: WidgetColorStyle,
+        widgetTheme: WidgetTheme
+    ): androidx.glance.unit.ColorProvider {
+        return when (colorStyle) {
+            WidgetColorStyle.SOLID -> when (widgetTheme) {
+                WidgetTheme.LIGHT -> solidLightBackground
+                WidgetTheme.DARK -> solidDarkBackground
+                WidgetTheme.SYSTEM -> solidSystemBackground
+            }
+            WidgetColorStyle.DYNAMIC -> {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    GlanceTheme.colors.widgetBackground
+                } else {
+                    when (widgetTheme) {
+                        WidgetTheme.LIGHT -> ColorProvider(
+                            day = lightScheme.surfaceContainer,
+                            night = lightScheme.surfaceContainer
+                        )
+                        WidgetTheme.DARK -> ColorProvider(
+                            day = darkScheme.surfaceContainer,
+                            night = darkScheme.surfaceContainer
+                        )
+                        WidgetTheme.SYSTEM -> ColorProvider(
+                            day = lightScheme.surfaceContainer,
+                            night = darkScheme.surfaceContainer
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
