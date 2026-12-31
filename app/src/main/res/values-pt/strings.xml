@@ -138,4 +138,5 @@
     <string name="widget_shape_rounded_square">Quadrado</string>
     <string name="widget_shape_diagonal_pill">Pílula</string>
     <string name="widget_shape_cookie_4">Biscoito</string>
+    <string name="widget_shape_scallop">Onda</string>
 </resources>

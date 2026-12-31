@@ -138,4 +138,5 @@
     <string name="widget_shape_rounded_square">Kare</string>
     <string name="widget_shape_diagonal_pill">Kapsül</string>
     <string name="widget_shape_cookie_4">Kurabiye</string>
+    <string name="widget_shape_scallop">Dalga</string>
 </resources>

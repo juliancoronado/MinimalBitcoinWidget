@@ -138,4 +138,5 @@
     <string name="widget_shape_rounded_square">Quadrat</string>
     <string name="widget_shape_diagonal_pill">Pille</string>
     <string name="widget_shape_cookie_4">Keks</string>
+    <string name="widget_shape_scallop">Blüte</string>
 </resources>

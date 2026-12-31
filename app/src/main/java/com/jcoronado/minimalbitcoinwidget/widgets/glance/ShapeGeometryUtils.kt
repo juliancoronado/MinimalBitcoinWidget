@@ -78,6 +78,10 @@ object ShapeGeometryUtils {
         normalizeToExactBounds(MaterialShapes.Cookie4Sided)
     }
 
+    private val cookie9Polygon: RoundedPolygon by lazy {
+        normalizeToExactBounds(MaterialShapes.Cookie9Sided)
+    }
+
     /**
      * Normalizes [polygon] uniformly into `[0, 1] x [0, 1]` using its **exact** cubic curve
      * bounds (`approximate = false`) rather than Bezier control-point bounds, guaranteeing
@@ -179,6 +183,7 @@ object ShapeGeometryUtils {
         WidgetShape.ROUNDED_SQUARE -> roundedSquarePolygon
         WidgetShape.DIAGONAL_PILL -> diagonalPillPolygon
         WidgetShape.COOKIE_4 -> cookie4Polygon
+        WidgetShape.COOKIE_9 -> cookie9Polygon
     }
 
     /**
@@ -196,6 +201,7 @@ object ShapeGeometryUtils {
         WidgetShape.ROUNDED_SQUARE -> 0.07f
         WidgetShape.CIRCLE -> 0.09f
         WidgetShape.COOKIE_4 -> 0.10f
+        WidgetShape.COOKIE_9 -> 0.10f
         WidgetShape.DIAGONAL_PILL -> 0.08f
     }
 

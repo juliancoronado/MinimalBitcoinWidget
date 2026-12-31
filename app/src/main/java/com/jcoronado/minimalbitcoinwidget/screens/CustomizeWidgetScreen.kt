@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.jcoronado.minimalbitcoinwidget.R
@@ -269,78 +271,87 @@ fun CustomizeWidgetScreen(
                             title = stringResource(R.string.widget_shape),
                             top = true
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            shapeEntries.forEach { shape ->
-                                val isSelected = (shape == selectedShape)
-                                val containerColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surface
-                                    },
-                                    animationSpec = tween(durationMillis = 200),
-                                    label = "shapeCardBg"
-                                )
-                                val silhouetteColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                    },
-                                    animationSpec = tween(durationMillis = 200),
-                                    label = "shapeSilhouette"
-                                )
-                                val borderColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        Color.Transparent
-                                    },
-                                    animationSpec = tween(durationMillis = 200),
-                                    label = "shapeBorder"
-                                )
-                                val composeShape = remember(shape) {
-                                    ShapeGeometryUtils.toComposeShape(shape)
-                                }
+                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                            val spacing = 6.dp
+                            val evenCardWidth = (maxWidth - spacing * (shapeEntries.size - 1)) / shapeEntries.size
+                            val cardWidth = evenCardWidth.coerceAtLeast(72.dp)
 
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(containerColor)
-                                        .border(
-                                            width = 1.5.dp,
-                                            color = borderColor,
-                                            shape = RoundedCornerShape(16.dp)
-                                        )
-                                        .clickable {
-                                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                            selectedShape = shape
-                                        }
-                                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(composeShape)
-                                            .background(silhouetteColor)
-                                    )
-                                    Text(
-                                        text = stringResource(shape.labelResId),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(spacing)
+                            ) {
+                                shapeEntries.forEach { shape ->
+                                    val isSelected = (shape == selectedShape)
+                                    val containerColor by animateColorAsState(
+                                        targetValue = if (isSelected) {
+                                            MaterialTheme.colorScheme.secondaryContainer
                                         } else {
-                                            MaterialTheme.colorScheme.onSurface
+                                            MaterialTheme.colorScheme.surface
                                         },
-                                        maxLines = 1
+                                        animationSpec = tween(durationMillis = 200),
+                                        label = "shapeCardBg"
                                     )
+                                    val silhouetteColor by animateColorAsState(
+                                        targetValue = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                        },
+                                        animationSpec = tween(durationMillis = 200),
+                                        label = "shapeSilhouette"
+                                    )
+                                    val borderColor by animateColorAsState(
+                                        targetValue = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        animationSpec = tween(durationMillis = 200),
+                                        label = "shapeBorder"
+                                    )
+                                    val composeShape = remember(shape) {
+                                        ShapeGeometryUtils.toComposeShape(shape)
+                                    }
+
+                                    Column(
+                                        modifier = Modifier
+                                            .width(cardWidth)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(containerColor)
+                                            .border(
+                                                width = 1.5.dp,
+                                                color = borderColor,
+                                                shape = RoundedCornerShape(16.dp)
+                                            )
+                                            .clickable {
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                selectedShape = shape
+                                            }
+                                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(composeShape)
+                                                .background(silhouetteColor)
+                                        )
+                                        Text(
+                                            text = stringResource(shape.labelResId),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -138,4 +138,5 @@
     <string name="widget_shape_rounded_square">Carré</string>
     <string name="widget_shape_diagonal_pill">Pilule</string>
     <string name="widget_shape_cookie_4">Cookie</string>
+    <string name="widget_shape_scallop">Feston</string>
 </resources>

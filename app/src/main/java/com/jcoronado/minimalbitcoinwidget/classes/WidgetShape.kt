@@ -14,7 +14,8 @@ enum class WidgetShape(
     DIAGONAL_PILL("diagonal_pill", R.string.widget_shape_diagonal_pill),
     CIRCLE("circle", R.string.widget_shape_circle),
     ROUNDED_SQUARE("rounded_square", R.string.widget_shape_rounded_square),
-    COOKIE_4("cookie_4", R.string.widget_shape_cookie_4);
+    COOKIE_4("cookie_4", R.string.widget_shape_cookie_4),
+    COOKIE_9("cookie_9", R.string.widget_shape_scallop);
 
     companion object {
         val DEFAULT = DIAGONAL_PILL
