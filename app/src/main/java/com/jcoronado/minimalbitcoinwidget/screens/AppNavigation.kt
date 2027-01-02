@@ -317,6 +317,7 @@ fun AppNavigation() {
                                 LoadingIndicator()
                             }
                         } else {
+                            val globalInterval by settingsViewModel.changePercentageInterval.collectAsStateWithLifecycle()
                             CustomizeWidgetsHubScreen(
                                 placedWidgets = cachedPlacedWidgets,
                                 price = uiState.price,
@@ -324,6 +325,8 @@ fun AppNavigation() {
                                 currency = uiState.selectedCurrency,
                                 intervalLabelResId = uiState.changeIntervalLabelResId,
                                 sparklinePrices = uiState.sparklinePrices,
+                                globalInterval = globalInterval,
+                                priceData = uiState.priceData,
                                 onWidgetClick = { appWidgetId ->
                                     backStack.add(Screen.CustomizeWidget(appWidgetId = appWidgetId))
                                 },
@@ -368,6 +371,7 @@ fun AppNavigation() {
                                 LoadingIndicator()
                             }
                         } else {
+                            val globalInterval by settingsViewModel.changePercentageInterval.collectAsStateWithLifecycle()
                             CustomizeWidgetScreen(
                                 widgetType = info.widgetType,
                                 placedSize = info.placedSize,
@@ -378,6 +382,9 @@ fun AppNavigation() {
                                 currentTransparentBackground = info.style.transparentBackground,
                                 currentTransparentTextColor = info.style.transparentTextColor,
                                 currentShape = info.style.shape,
+                                currentTimeframe = info.style.timeframe,
+                                globalInterval = globalInterval,
+                                priceData = uiState.priceData,
                                 price = uiState.price,
                                 percentageChange = uiState.percentageChange,
                                 currency = uiState.selectedCurrency,

@@ -113,7 +113,8 @@ class PriceViewModel @JvmOverloads constructor(
                     lastUpdated = 0L,
                     sparklinePrices = mockData.getSparklineForInterval(selectedInterval),
                     showSparkline = showSparkline,
-                    isMockUi = true
+                    isMockUi = true,
+                    priceData = mockData
                 )
             }
             return
@@ -140,7 +141,8 @@ class PriceViewModel @JvmOverloads constructor(
                         errorMessage = if (lastUpdated > current.lastUpdated) null else current.errorMessage,
                         sparklinePrices = cachedData.getSparklineForInterval(selectedInterval),
                         showSparkline = showSparkline,
-                        isMockUi = false
+                        isMockUi = false,
+                        priceData = cachedData
                     )
                 }
             } catch (e: Exception) {
@@ -352,7 +354,8 @@ class PriceViewModel @JvmOverloads constructor(
                             isLoading = false,
                             errorMessage = null,
                             lastUpdated = lastUpdated,
-                            sparklinePrices = priceData.getSparklineForInterval(selectedInterval)
+                            sparklinePrices = priceData.getSparklineForInterval(selectedInterval),
+                            priceData = priceData
                         )
                     }
                     redrawWidgets()
@@ -443,8 +446,7 @@ class PriceViewModel @JvmOverloads constructor(
 
             val repository = PriceRepository(context)
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            val interval = TimeInterval.fromValue(selectedInterval)
+            val globalInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
 
             if (repository.isMockUiEnabled()) {
                 val mockData = repository.getMockPriceData()
@@ -452,11 +454,9 @@ class PriceViewModel @JvmOverloads constructor(
 
                 updateGlanceWidgetsPriceData(
                     context = context,
-                    price = mockData.currentPrice,
-                    changePercentage = mockData.getPercentageForInterval(selectedInterval),
-                    intervalLabelResId = interval.labelResId,
+                    priceData = mockData,
                     currency = mockCurrency,
-                    sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
+                    globalInterval = globalInterval
                 )
                 updateLegacyWidgets(context, mockData, mockCurrency)
                 return
@@ -467,11 +467,9 @@ class PriceViewModel @JvmOverloads constructor(
 
             updateGlanceWidgetsPriceData(
                 context = context,
-                price = priceData.currentPrice,
-                changePercentage = priceData.getPercentageForInterval(selectedInterval),
-                intervalLabelResId = interval.labelResId,
+                priceData = priceData,
                 currency = currencyCode,
-                sparklinePrices = priceData.getSparklineForInterval(selectedInterval)
+                globalInterval = globalInterval
             )
             updateLegacyWidgets(context, priceData)
         }
@@ -527,36 +525,40 @@ class PriceViewModel @JvmOverloads constructor(
 
         /**
          * Updates price data across all Glance widget instances while preserving each widget's
-         * individual styling.
+         * individual styling and resolving its effective timeframe.
          */
         suspend fun updateGlanceWidgetsPriceData(
             context: Context,
-            price: Double,
-            changePercentage: Double,
-            intervalLabelResId: Int,
+            priceData: PriceData,
             currency: String,
-            sparklinePrices: List<Double>
+            globalInterval: Int
         ) {
             val manager = GlanceAppWidgetManager(context)
+
+            fun buildAvailableState(style: WidgetStyleConfig): PriceWidgetState.Available {
+                val effectiveInterval = style.timeframe.resolveInterval(globalInterval)
+                val interval = TimeInterval.fromValue(effectiveInterval)
+                return PriceWidgetState.Available(
+                    price = priceData.currentPrice,
+                    changePercentage = priceData.getPercentageForInterval(effectiveInterval),
+                    intervalLabelResId = interval.labelResId,
+                    currency = currency,
+                    fontKey = style.fontKey,
+                    priceSizeKey = style.priceSizeKey,
+                    colorStyleKey = style.colorStyleKey,
+                    themeKey = style.themeKey,
+                    transparentBackground = style.transparentBackground,
+                    transparentTextColorKey = style.transparentTextColorKey,
+                    sparklinePrices = priceData.getSparklineForInterval(effectiveInterval),
+                    shapeKey = style.shapeKey,
+                    timeframeKey = style.timeframeKey
+                )
+            }
 
             val priceGlanceIds = manager.getGlanceIds(PriceWidget::class.java)
             priceGlanceIds.forEach { glanceId ->
                 updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
-                    val style = currentState.styleConfig()
-                    PriceWidgetState.Available(
-                        price = price,
-                        changePercentage = changePercentage,
-                        intervalLabelResId = intervalLabelResId,
-                        currency = currency,
-                        fontKey = style.fontKey,
-                        priceSizeKey = style.priceSizeKey,
-                        colorStyleKey = style.colorStyleKey,
-                        themeKey = style.themeKey,
-                        transparentBackground = style.transparentBackground,
-                        transparentTextColorKey = style.transparentTextColorKey,
-                        sparklinePrices = sparklinePrices,
-                        shapeKey = style.shapeKey
-                    )
+                    buildAvailableState(currentState.styleConfig())
                 }
             }
             PriceWidget().updateAll(context)
@@ -564,21 +566,7 @@ class PriceViewModel @JvmOverloads constructor(
             val chartGlanceIds = manager.getGlanceIds(ChartPriceWidget::class.java)
             chartGlanceIds.forEach { glanceId ->
                 updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
-                    val style = currentState.styleConfig()
-                    PriceWidgetState.Available(
-                        price = price,
-                        changePercentage = changePercentage,
-                        intervalLabelResId = intervalLabelResId,
-                        currency = currency,
-                        fontKey = style.fontKey,
-                        priceSizeKey = style.priceSizeKey,
-                        colorStyleKey = style.colorStyleKey,
-                        themeKey = style.themeKey,
-                        transparentBackground = style.transparentBackground,
-                        transparentTextColorKey = style.transparentTextColorKey,
-                        sparklinePrices = sparklinePrices,
-                        shapeKey = style.shapeKey
-                    )
+                    buildAvailableState(currentState.styleConfig())
                 }
             }
             ChartPriceWidget().updateAll(context)
@@ -586,21 +574,7 @@ class PriceViewModel @JvmOverloads constructor(
             val shapeGlanceIds = manager.getGlanceIds(ShapePriceWidget::class.java)
             shapeGlanceIds.forEach { glanceId ->
                 updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
-                    val style = currentState.styleConfig()
-                    PriceWidgetState.Available(
-                        price = price,
-                        changePercentage = changePercentage,
-                        intervalLabelResId = intervalLabelResId,
-                        currency = currency,
-                        fontKey = style.fontKey,
-                        priceSizeKey = style.priceSizeKey,
-                        colorStyleKey = style.colorStyleKey,
-                        themeKey = style.themeKey,
-                        transparentBackground = style.transparentBackground,
-                        transparentTextColorKey = style.transparentTextColorKey,
-                        sparklinePrices = sparklinePrices,
-                        shapeKey = style.shapeKey
-                    )
+                    buildAvailableState(currentState.styleConfig())
                 }
             }
             ShapePriceWidget().updateAll(context)
@@ -779,58 +753,65 @@ class PriceViewModel @JvmOverloads constructor(
 
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
             val repository = PriceRepository(context)
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            val interval = TimeInterval.fromValue(selectedInterval)
+            val globalInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+            val effectiveInterval = style.timeframe.resolveInterval(globalInterval)
+            val interval = TimeInterval.fromValue(effectiveInterval)
+            val isMock = repository.isMockUiEnabled()
+            val resolvedPriceData = if (isMock) repository.getMockPriceData() else repository.getCachedPriceData()
+            val resolvedCurrency = if (isMock) repository.getMockCurrency() else repository.getSelectedCurrency()
 
             var needsPriceFetch = false
 
             val updatedState = updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
                 when (currentState) {
                     is PriceWidgetState.Loading -> {
-                        when {
-                            repository.isMockUiEnabled() -> {
-                                val mockData = repository.getMockPriceData()
-                                PriceWidgetState.Available(
-                                    price = mockData.currentPrice,
-                                    changePercentage = mockData.getPercentageForInterval(selectedInterval),
-                                    intervalLabelResId = interval.labelResId,
-                                    currency = repository.getMockCurrency(),
-                                    fontKey = style.fontKey,
-                                    priceSizeKey = style.priceSizeKey,
-                                    colorStyleKey = style.colorStyleKey,
-                                    themeKey = style.themeKey,
-                                    transparentBackground = style.transparentBackground,
-                                    transparentTextColorKey = style.transparentTextColorKey,
-                                    sparklinePrices = mockData.getSparklineForInterval(selectedInterval),
-                                    shapeKey = style.shapeKey
-                                )
-                            }
-                            else -> {
-                                val cachedData = repository.getCachedPriceData()
-                                if (cachedData != null) {
-                                    PriceWidgetState.Available(
-                                        price = cachedData.currentPrice,
-                                        changePercentage = cachedData.getPercentageForInterval(selectedInterval),
-                                        intervalLabelResId = interval.labelResId,
-                                        currency = repository.getSelectedCurrency(),
-                                        fontKey = style.fontKey,
-                                        priceSizeKey = style.priceSizeKey,
-                                        colorStyleKey = style.colorStyleKey,
-                                        themeKey = style.themeKey,
-                                        transparentBackground = style.transparentBackground,
-                                        transparentTextColorKey = style.transparentTextColorKey,
-                                        sparklinePrices = cachedData.getSparklineForInterval(selectedInterval),
-                                        shapeKey = style.shapeKey
-                                    )
-                                } else {
-                                    needsPriceFetch = true
-                                    currentState.withStyle(style)
-                                }
-                            }
+                        if (resolvedPriceData != null) {
+                            PriceWidgetState.Available(
+                                price = resolvedPriceData.currentPrice,
+                                changePercentage = resolvedPriceData.getPercentageForInterval(effectiveInterval),
+                                intervalLabelResId = interval.labelResId,
+                                currency = resolvedCurrency,
+                                fontKey = style.fontKey,
+                                priceSizeKey = style.priceSizeKey,
+                                colorStyleKey = style.colorStyleKey,
+                                themeKey = style.themeKey,
+                                transparentBackground = style.transparentBackground,
+                                transparentTextColorKey = style.transparentTextColorKey,
+                                sparklinePrices = resolvedPriceData.getSparklineForInterval(effectiveInterval),
+                                shapeKey = style.shapeKey,
+                                timeframeKey = style.timeframeKey
+                            )
+                        } else {
+                            needsPriceFetch = true
+                            currentState.withStyle(style)
                         }
                     }
-                    is PriceWidgetState.Available,
-                    is PriceWidgetState.Error -> currentState.withStyle(style)
+                    is PriceWidgetState.Available -> {
+                        val styled = currentState.withStyle(style) as PriceWidgetState.Available
+                        if (resolvedPriceData != null) {
+                            styled.copy(
+                                changePercentage = resolvedPriceData.getPercentageForInterval(effectiveInterval),
+                                intervalLabelResId = interval.labelResId,
+                                sparklinePrices = resolvedPriceData.getSparklineForInterval(effectiveInterval)
+                            )
+                        } else {
+                            styled
+                        }
+                    }
+                    is PriceWidgetState.Error -> {
+                        val styled = currentState.withStyle(style) as PriceWidgetState.Error
+                        if (resolvedPriceData != null && styled.lastValidState != null) {
+                            styled.copy(
+                                lastValidState = styled.lastValidState.copy(
+                                    changePercentage = resolvedPriceData.getPercentageForInterval(effectiveInterval),
+                                    intervalLabelResId = interval.labelResId,
+                                    sparklinePrices = resolvedPriceData.getSparklineForInterval(effectiveInterval)
+                                )
+                            )
+                        } else {
+                            styled
+                        }
+                    }
                 }
             }
 

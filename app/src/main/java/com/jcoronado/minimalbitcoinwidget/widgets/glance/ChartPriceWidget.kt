@@ -52,6 +52,7 @@ import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTimeframe
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.ui.components.PLACEHOLDER_SPARKLINE_PRICES
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
@@ -256,7 +257,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(GlanceModifier.defaultWeight())
-                Header(state.currency, state.intervalLabelResId, typeface)
+                Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                 Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.unavailableGap))
                 PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Compact.priceScaleFactor)
                 Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.unavailableGap))
@@ -274,7 +275,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                         top = WidgetLayoutSpec.Compact.headerTopPadding
                     )
                 ) {
-                    Header(state.currency, state.intervalLabelResId, typeface)
+                    Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                     Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.metricGap))
                     PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Compact.priceScaleFactor)
                     Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.metricGap))
@@ -321,7 +322,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                     modifier = GlanceModifier.defaultWeight(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Header(state.currency, state.intervalLabelResId, typeface)
+                    Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                     Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.WideSlim.unavailableGap))
                     PriceChange(state.changePercentage, error, typeface)
                 }
@@ -341,7 +342,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                     modifier = GlanceModifier.defaultWeight(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Header(state.currency, state.intervalLabelResId, typeface)
+                    Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                     Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.WideSlim.metricGap))
                     PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.WideSlim.priceScaleFactor)
                     Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.WideSlim.metricGap))
@@ -384,7 +385,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(GlanceModifier.defaultWeight())
-                Header(state.currency, state.intervalLabelResId, typeface)
+                Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                 Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.unavailableGap))
                 PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Medium.priceScaleFactor)
                 Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.unavailableGap))
@@ -402,7 +403,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                         top = WidgetLayoutSpec.Medium.headerTopPadding
                     )
                 ) {
-                    Header(state.currency, state.intervalLabelResId, typeface)
+                    Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                     Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.metricGap))
                     PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Medium.priceScaleFactor)
                     Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.metricGap))
@@ -451,7 +452,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Header(state.currency, state.intervalLabelResId, typeface)
+                    Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                     Spacer(modifier = GlanceModifier.defaultWeight())
                     PriceChange(state.changePercentage, error, typeface)
                 }
@@ -474,7 +475,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Header(state.currency, state.intervalLabelResId, typeface)
+                        Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
                         Spacer(modifier = GlanceModifier.defaultWeight())
                         PriceChange(state.changePercentage, error, typeface)
                     }
@@ -541,6 +542,7 @@ class ChartPriceWidget : GlanceAppWidget() {
     private fun Header(
         currency: String,
         intervalLabel: Int,
+        timeframe: WidgetTimeframe,
         typeface: Typeface?
     ) {
         val context = LocalContext.current
@@ -552,8 +554,9 @@ class ChartPriceWidget : GlanceAppWidget() {
             intervalLabel
         } else {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            TimeInterval.fromValue(selectedInterval).labelResId
+            val globalInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+            val effectiveInterval = timeframe.resolveInterval(globalInterval)
+            TimeInterval.fromValue(effectiveInterval).labelResId
         }
         val headerText = "/ ${currency.uppercase()} ・ ${context.getString(resolvedIntervalLabel)}"
         val fontSize = WidgetBitmapUtils.getWidgetSecondaryFontSize()

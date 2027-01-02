@@ -37,11 +37,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
+import com.jcoronado.minimalbitcoinwidget.classes.PriceData
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTimeframe
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
+import com.jcoronado.minimalbitcoinwidget.utils.TimeInterval
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PlacedWidgetInfo
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 
@@ -54,6 +57,8 @@ fun CustomizeWidgetsHubScreen(
     currency: String,
     @StringRes intervalLabelResId: Int,
     sparklinePrices: List<Double>,
+    globalInterval: Int = AppConstants.CHANGE_PERCENTAGE_DEFAULT,
+    priceData: PriceData? = null,
     onWidgetClick: (Int) -> Unit,
     onBack: () -> Unit
 ) {
@@ -114,6 +119,8 @@ fun CustomizeWidgetsHubScreen(
                     currency = currency,
                     intervalLabelResId = intervalLabelResId,
                     sparklinePrices = sparklinePrices,
+                    globalInterval = globalInterval,
+                    priceData = priceData,
                     onClick = {
                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         onWidgetClick(widgetInfo.appWidgetId)
@@ -136,11 +143,17 @@ private fun PlacedWidgetHubCard(
     currency: String,
     @StringRes intervalLabelResId: Int,
     sparklinePrices: List<Double>,
+    globalInterval: Int,
+    priceData: PriceData?,
     onClick: () -> Unit
 ) {
     val style = widgetInfo.style
     val isTransparent = widgetInfo.widgetType != PreviewWidgetType.SHAPE && style.transparentBackground
     val isDarkWallpaper = style.transparentTextColor == WidgetTransparentTextColor.LIGHT
+    val effectiveInterval = style.timeframe.resolveInterval(globalInterval)
+    val effectiveIntervalLabelResId = TimeInterval.fromValue(effectiveInterval).labelResId
+    val effectivePercentageChange = priceData?.getPercentageForInterval(effectiveInterval) ?: percentageChange
+    val effectiveSparklinePrices = priceData?.getSparklineForInterval(effectiveInterval) ?: sparklinePrices
 
     Surface(
         onClick = onClick,
@@ -179,10 +192,10 @@ private fun PlacedWidgetHubCard(
                         selectedTransparentTextColor = style.transparentTextColor,
                         selectedShape = style.shape,
                         price = if (price > 0.0) price else AppConstants.PREVIEW_PLACEHOLDER_PRICE,
-                        percentageChange = if (price > 0.0) percentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
+                        percentageChange = if (price > 0.0) effectivePercentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
                         currency = currency.ifBlank { "USD" },
-                        intervalLabelResId = if (intervalLabelResId != 0) intervalLabelResId else R.string.interval_7d,
-                        sparklinePrices = sparklinePrices,
+                        intervalLabelResId = effectiveIntervalLabelResId,
+                        sparklinePrices = effectiveSparklinePrices,
                         previewSizeOverride = previewSize,
                         onPreviewClick = onClick
                     )
@@ -239,6 +252,9 @@ private fun formatWidgetStyleSummary(
     val parts = buildList {
         if (widgetType == PreviewWidgetType.SHAPE) {
             add(stringResource(style.shape.labelResId))
+        }
+        if (style.timeframe != WidgetTimeframe.DEFAULT) {
+            style.timeframe.shortLabelResId?.let { add(stringResource(it)) }
         }
         add(stringResource(style.colorStyle.labelResId))
         if (widgetType != PreviewWidgetType.SHAPE && style.transparentBackground) {

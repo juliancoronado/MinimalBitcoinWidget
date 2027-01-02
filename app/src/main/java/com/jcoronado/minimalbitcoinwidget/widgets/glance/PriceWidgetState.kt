@@ -6,6 +6,7 @@ import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTimeframe
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import kotlinx.serialization.Serializable
 
@@ -18,6 +19,7 @@ sealed class PriceWidgetState {
     abstract val transparentBackground: Boolean
     abstract val transparentTextColorKey: String
     abstract val shapeKey: String
+    abstract val timeframeKey: String
 
     fun styleConfig(): WidgetStyleConfig = WidgetStyleConfig(
         fontKey = fontKey,
@@ -26,7 +28,8 @@ sealed class PriceWidgetState {
         themeKey = themeKey,
         transparentBackground = transparentBackground,
         transparentTextColorKey = transparentTextColorKey,
-        shapeKey = shapeKey
+        shapeKey = shapeKey,
+        timeframeKey = timeframeKey
     )
 
     fun withStyle(style: WidgetStyleConfig): PriceWidgetState = when (this) {
@@ -37,7 +40,8 @@ sealed class PriceWidgetState {
             themeKey = style.themeKey,
             transparentBackground = style.transparentBackground,
             transparentTextColorKey = style.transparentTextColorKey,
-            shapeKey = style.shapeKey
+            shapeKey = style.shapeKey,
+            timeframeKey = style.timeframeKey
         )
         is Available -> copy(
             fontKey = style.fontKey,
@@ -46,7 +50,8 @@ sealed class PriceWidgetState {
             themeKey = style.themeKey,
             transparentBackground = style.transparentBackground,
             transparentTextColorKey = style.transparentTextColorKey,
-            shapeKey = style.shapeKey
+            shapeKey = style.shapeKey,
+            timeframeKey = style.timeframeKey
         )
         is Error -> copy(
             lastValidState = lastValidState?.copy(
@@ -56,7 +61,8 @@ sealed class PriceWidgetState {
                 themeKey = style.themeKey,
                 transparentBackground = style.transparentBackground,
                 transparentTextColorKey = style.transparentTextColorKey,
-                shapeKey = style.shapeKey
+                shapeKey = style.shapeKey,
+                timeframeKey = style.timeframeKey
             ),
             fontKey = style.fontKey,
             priceSizeKey = style.priceSizeKey,
@@ -64,7 +70,8 @@ sealed class PriceWidgetState {
             themeKey = style.themeKey,
             transparentBackground = style.transparentBackground,
             transparentTextColorKey = style.transparentTextColorKey,
-            shapeKey = style.shapeKey
+            shapeKey = style.shapeKey,
+            timeframeKey = style.timeframeKey
         )
     }
 
@@ -76,7 +83,8 @@ sealed class PriceWidgetState {
         override val themeKey: String = WidgetTheme.DEFAULT.key,
         override val transparentBackground: Boolean = false,
         override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
-        override val shapeKey: String = WidgetShape.DEFAULT.key
+        override val shapeKey: String = WidgetShape.DEFAULT.key,
+        override val timeframeKey: String = WidgetTimeframe.DEFAULT.key
     ) : PriceWidgetState()
 
     @Serializable
@@ -92,7 +100,8 @@ sealed class PriceWidgetState {
         override val transparentBackground: Boolean = false,
         override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
         val sparklinePrices: List<Double> = emptyList(),
-        override val shapeKey: String = WidgetShape.DEFAULT.key
+        override val shapeKey: String = WidgetShape.DEFAULT.key,
+        override val timeframeKey: String = WidgetTimeframe.DEFAULT.key
     ) : PriceWidgetState()
 
     @Serializable
@@ -105,6 +114,7 @@ sealed class PriceWidgetState {
         override val themeKey: String = WidgetTheme.DEFAULT.key,
         override val transparentBackground: Boolean = false,
         override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
-        override val shapeKey: String = WidgetShape.DEFAULT.key
+        override val shapeKey: String = WidgetShape.DEFAULT.key,
+        override val timeframeKey: String = WidgetTimeframe.DEFAULT.key
     ) : PriceWidgetState()
 }

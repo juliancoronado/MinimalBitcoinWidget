@@ -23,5 +23,6 @@ data class PriceUiState(
     val errorMessage: String? = null,
     val sparklinePrices: List<Double> = emptyList(),
     val showSparkline: Boolean = true,
-    val isMockUi: Boolean = false
+    val isMockUi: Boolean = false,
+    val priceData: PriceData? = null
 )

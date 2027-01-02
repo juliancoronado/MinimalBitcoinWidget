@@ -52,6 +52,7 @@ import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTimeframe
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
 import com.jcoronado.minimalbitcoinwidget.utils.FormattedPrice
@@ -376,7 +377,7 @@ class ShapePriceWidget : GlanceAppWidget() {
         )
         Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.ShapeStandard.verticalGap))
         Box(modifier = GlanceModifier.padding(end = diagonalOffset)) {
-            StandardChangePill(state.intervalLabelResId, state.changePercentage, error, typeface)
+            StandardChangePill(state.intervalLabelResId, state.styleConfig().timeframe, state.changePercentage, error, typeface)
         }
     }
 
@@ -507,6 +508,7 @@ class ShapePriceWidget : GlanceAppWidget() {
     @Composable
     private fun StandardChangePill(
         intervalLabelResId: Int,
+        timeframe: WidgetTimeframe,
         changePercentage: Double,
         error: Boolean,
         typeface: Typeface?
@@ -520,8 +522,9 @@ class ShapePriceWidget : GlanceAppWidget() {
             intervalLabelResId
         } else {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            TimeInterval.fromValue(selectedInterval).labelResId
+            val globalInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+            val effectiveInterval = timeframe.resolveInterval(globalInterval)
+            TimeInterval.fromValue(effectiveInterval).labelResId
         }
 
         val (contentColor, bgColor) = when {

@@ -135,6 +135,8 @@
     <string name="widget_preview_shape">Forma</string>
     <string name="widget_name_shape">Widget de Forma</string>
     <string name="widget_shape">Forma</string>
+    <string name="widget_timeframe">Período</string>
+    <string name="widget_timeframe_app_default">Padrão da aplicação</string>
     <string name="widget_shape_circle">Círculo</string>
     <string name="widget_shape_rounded_square">Quadrado</string>
     <string name="widget_shape_diagonal_pill">Pílula</string>

@@ -135,6 +135,8 @@
     <string name="widget_preview_shape">Forma</string>
     <string name="widget_name_shape">Widget Forma</string>
     <string name="widget_shape">Forma</string>
+    <string name="widget_timeframe">Periodo</string>
+    <string name="widget_timeframe_app_default">Predefinito dell\'app</string>
     <string name="widget_shape_circle">Cerchio</string>
     <string name="widget_shape_rounded_square">Quadrato</string>
     <string name="widget_shape_diagonal_pill">Pillola</string>
