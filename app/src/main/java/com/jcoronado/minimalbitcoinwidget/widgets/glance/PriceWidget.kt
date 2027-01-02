@@ -45,6 +45,7 @@ import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTimeframe
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
 import com.jcoronado.minimalbitcoinwidget.utils.TimeInterval
@@ -198,7 +199,7 @@ class PriceWidget : GlanceAppWidget() {
         typeface: Typeface?,
         error: Boolean = false
     ) {
-        Header(state.currency, state.intervalLabelResId, typeface)
+        Header(state.currency, state.intervalLabelResId, state.styleConfig().timeframe, typeface)
         Spacer(modifier)
         PriceValue(state, typeface)
         Spacer(modifier)
@@ -258,6 +259,7 @@ class PriceWidget : GlanceAppWidget() {
     private fun Header(
         currency: String,
         intervalLabel: Int,
+        timeframe: WidgetTimeframe,
         typeface: Typeface?
     ) {
         val context = LocalContext.current
@@ -269,8 +271,9 @@ class PriceWidget : GlanceAppWidget() {
             intervalLabel
         } else {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-            TimeInterval.fromValue(selectedInterval).labelResId
+            val globalInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+            val effectiveInterval = timeframe.resolveInterval(globalInterval)
+            TimeInterval.fromValue(effectiveInterval).labelResId
         }
         val headerText = "/ ${currency.uppercase()} ・ ${context.getString(resolvedIntervalLabel)}"
         val fontSize = WidgetBitmapUtils.getWidgetSecondaryFontSize()

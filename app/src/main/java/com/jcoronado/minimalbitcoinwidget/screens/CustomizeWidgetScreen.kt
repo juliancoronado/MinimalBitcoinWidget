@@ -72,14 +72,17 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
+import com.jcoronado.minimalbitcoinwidget.classes.PriceData
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTimeframe
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.ui.components.LiveWidgetPreview
+import com.jcoronado.minimalbitcoinwidget.utils.TimeInterval
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapeGeometryUtils
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 
@@ -101,6 +104,9 @@ fun CustomizeWidgetScreen(
     currentTransparentBackground: Boolean = false,
     currentTransparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT,
     currentShape: WidgetShape = WidgetShape.DEFAULT,
+    currentTimeframe: WidgetTimeframe = WidgetTimeframe.DEFAULT,
+    globalInterval: Int = AppConstants.CHANGE_PERCENTAGE_DEFAULT,
+    priceData: PriceData? = null,
     price: Double,
     percentageChange: Double,
     currency: String,
@@ -121,6 +127,7 @@ fun CustomizeWidgetScreen(
     }
     var selectedTransparentTextColor by remember(currentTransparentTextColor) { mutableStateOf(currentTransparentTextColor) }
     var selectedShape by remember(currentShape) { mutableStateOf(currentShape) }
+    var selectedTimeframe by remember(currentTimeframe) { mutableStateOf(currentTimeframe) }
 
     val selectedStyle = WidgetStyleConfig.fromEnums(
         font = selectedFont,
@@ -129,8 +136,14 @@ fun CustomizeWidgetScreen(
         theme = selectedTheme,
         transparentBackground = if (widgetType == PreviewWidgetType.SHAPE) false else selectedTransparentBackground,
         transparentTextColor = selectedTransparentTextColor,
-        shape = selectedShape
+        shape = selectedShape,
+        timeframe = selectedTimeframe
     )
+
+    val effectiveInterval = selectedTimeframe.resolveInterval(globalInterval)
+    val effectiveIntervalLabelResId = TimeInterval.fromValue(effectiveInterval).labelResId
+    val effectivePercentageChange = priceData?.getPercentageForInterval(effectiveInterval) ?: percentageChange
+    val effectiveSparklinePrices = priceData?.getSparklineForInterval(effectiveInterval) ?: sparklinePrices
 
     val isDefault = selectedStyle == WidgetStyleConfig.APP_DEFAULT
 
@@ -172,6 +185,7 @@ fun CustomizeWidgetScreen(
                             selectedTransparentBackground = false
                             selectedTransparentTextColor = WidgetTransparentTextColor.DEFAULT
                             selectedShape = WidgetShape.DEFAULT
+                            selectedTimeframe = WidgetTimeframe.DEFAULT
                         },
                         enabled = !isDefault
                     ) {
@@ -240,10 +254,10 @@ fun CustomizeWidgetScreen(
                             selectedTransparentTextColor = selectedTransparentTextColor,
                             selectedShape = selectedShape,
                             price = if (price > 0.0) price else AppConstants.PREVIEW_PLACEHOLDER_PRICE,
-                            percentageChange = if (price > 0.0) percentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
+                            percentageChange = if (price > 0.0) effectivePercentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
                             currency = currency.ifBlank { "USD" },
-                            intervalLabelResId = if (intervalLabelResId != 0) intervalLabelResId else R.string.interval_7d,
-                            sparklinePrices = sparklinePrices,
+                            intervalLabelResId = effectiveIntervalLabelResId,
+                            sparklinePrices = effectiveSparklinePrices,
                             previewSizeOverride = resolvedPreviewSize
                         )
                     }
@@ -358,10 +372,52 @@ fun CustomizeWidgetScreen(
                     }
                 }
 
+                val timeframeEntries = WidgetTimeframe.entries
+                val globalIntervalShortLabel = stringResource(TimeInterval.fromValue(globalInterval).labelResId)
+
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     SectionHeader(
-                        title = stringResource(R.string.widget_font),
+                        title = stringResource(R.string.widget_timeframe),
                         top = widgetType != PreviewWidgetType.SHAPE
+                    )
+
+                    timeframeEntries.forEachIndexed { index, timeframe ->
+                        val isSelected = (timeframe == selectedTimeframe)
+                        val optionLabel = if (timeframe == WidgetTimeframe.APP_DEFAULT) {
+                            "${stringResource(timeframe.labelResId)} ($globalIntervalShortLabel)"
+                        } else {
+                            stringResource(timeframe.labelResId)
+                        }
+                        SegmentedListItem(
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                selectedTimeframe = timeframe
+                            },
+                            colors = colors,
+                            shapes = ListItemDefaults.segmentedShapes(
+                                index = index,
+                                count = timeframeEntries.size
+                            ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = {
+                                Text(
+                                    text = optionLabel,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            },
+                            trailingContent = {
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = null
+                                )
+                            }
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    SectionHeader(
+                        title = stringResource(R.string.widget_font)
                     )
 
                     fontEntries.forEachIndexed { index, font ->

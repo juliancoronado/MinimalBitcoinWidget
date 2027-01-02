@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.preference.PreferenceManager
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
+import com.jcoronado.minimalbitcoinwidget.classes.PriceData
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.screens.CustomizeWidgetScreen
 import com.jcoronado.minimalbitcoinwidget.ui.theme.AppTheme
@@ -49,7 +50,9 @@ class WidgetConfigActivity : ComponentActivity() {
         val percentageChange: Double,
         val currency: String,
         val intervalLabelResId: Int,
-        val sparklinePrices: List<Double>
+        val sparklinePrices: List<Double>,
+        val globalInterval: Int,
+        val priceData: PriceData?
     )
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -127,6 +130,9 @@ class WidgetConfigActivity : ComponentActivity() {
                         currentTransparentBackground = info.style.transparentBackground,
                         currentTransparentTextColor = info.style.transparentTextColor,
                         currentShape = info.style.shape,
+                        currentTimeframe = info.style.timeframe,
+                        globalInterval = data.globalInterval,
+                        priceData = data.priceData,
                         price = data.price,
                         percentageChange = data.percentageChange,
                         currency = data.currency,
@@ -177,7 +183,9 @@ class WidgetConfigActivity : ComponentActivity() {
                 percentageChange = mockData.getPercentageForInterval(selectedInterval),
                 currency = repository.getMockCurrency(),
                 intervalLabelResId = interval.labelResId,
-                sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
+                sparklinePrices = mockData.getSparklineForInterval(selectedInterval),
+                globalInterval = selectedInterval,
+                priceData = mockData
             )
         }
 
@@ -189,7 +197,9 @@ class WidgetConfigActivity : ComponentActivity() {
                 percentageChange = cachedData.getPercentageForInterval(selectedInterval),
                 currency = currency,
                 intervalLabelResId = interval.labelResId,
-                sparklinePrices = cachedData.getSparklineForInterval(selectedInterval)
+                sparklinePrices = cachedData.getSparklineForInterval(selectedInterval),
+                globalInterval = selectedInterval,
+                priceData = cachedData
             )
         } else {
             ConfigPreviewData(
@@ -197,7 +207,9 @@ class WidgetConfigActivity : ComponentActivity() {
                 percentageChange = 0.0,
                 currency = currency,
                 intervalLabelResId = interval.labelResId,
-                sparklinePrices = emptyList()
+                sparklinePrices = emptyList(),
+                globalInterval = selectedInterval,
+                priceData = null
             )
         }
     }

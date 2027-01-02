@@ -96,13 +96,15 @@ class PriceUpdateWorker(
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val repository = PriceRepository(context)
-        val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
-        val cachedSparkline = repository.getCachedPriceData()?.getSparklineForInterval(selectedInterval).orEmpty()
+        val globalInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
+        val cachedPriceData = repository.getCachedPriceData()
 
         val allIds = priceIds + chartIds + shapeIds
         for (glanceId in allIds) {
             updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
                 val style = currentState.styleConfig()
+                val effectiveInterval = style.timeframe.resolveInterval(globalInterval)
+                val cachedSparkline = cachedPriceData?.getSparklineForInterval(effectiveInterval).orEmpty()
                 var lastValid = when (currentState) {
                     is PriceWidgetState.Available -> currentState
                     is PriceWidgetState.Error -> currentState.lastValidState
@@ -122,7 +124,8 @@ class PriceUpdateWorker(
                     themeKey = style.themeKey,
                     transparentBackground = style.transparentBackground,
                     transparentTextColorKey = style.transparentTextColorKey,
-                    shapeKey = style.shapeKey
+                    shapeKey = style.shapeKey,
+                    timeframeKey = style.timeframeKey
                 )
             }
         }

@@ -6,6 +6,7 @@ import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTimeframe
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetStateDefinition
@@ -188,5 +189,89 @@ class PriceWidgetStateTest {
         assertEquals(WidgetShape.DIAGONAL_PILL, available.styleConfig().shape)
         assertEquals(WidgetShape.ROUNDED_SQUARE, error.styleConfig().shape)
         assertEquals(WidgetShape.ROUNDED_SQUARE, error.lastValidState?.styleConfig()?.shape)
+    }
+
+    @Test
+    fun `WidgetTimeframe fromKey parses keys case-insensitively and falls back to APP_DEFAULT`() {
+        assertEquals(WidgetTimeframe.APP_DEFAULT, WidgetTimeframe.fromKey("app_default"))
+        assertEquals(WidgetTimeframe.H24, WidgetTimeframe.fromKey("24h"))
+        assertEquals(WidgetTimeframe.H24, WidgetTimeframe.fromKey("24H"))
+        assertEquals(WidgetTimeframe.D7, WidgetTimeframe.fromKey("7d"))
+        assertEquals(WidgetTimeframe.D30, WidgetTimeframe.fromKey("30D"))
+        assertEquals(WidgetTimeframe.APP_DEFAULT, WidgetTimeframe.fromKey(null))
+        assertEquals(WidgetTimeframe.APP_DEFAULT, WidgetTimeframe.fromKey("unknown"))
+    }
+
+    @Test
+    fun `WidgetTimeframe resolveInterval follows global for APP_DEFAULT and overrides otherwise`() {
+        assertEquals(0, WidgetTimeframe.APP_DEFAULT.resolveInterval(0))
+        assertEquals(1, WidgetTimeframe.APP_DEFAULT.resolveInterval(1))
+        assertEquals(2, WidgetTimeframe.APP_DEFAULT.resolveInterval(2))
+
+        assertEquals(0, WidgetTimeframe.H24.resolveInterval(1))
+        assertEquals(0, WidgetTimeframe.H24.resolveInterval(2))
+        assertEquals(1, WidgetTimeframe.D7.resolveInterval(0))
+        assertEquals(1, WidgetTimeframe.D7.resolveInterval(2))
+        assertEquals(2, WidgetTimeframe.D30.resolveInterval(0))
+        assertEquals(2, WidgetTimeframe.D30.resolveInterval(1))
+    }
+
+    @Test
+    fun `timeframeKey round-trips through serializer and defaults to APP_DEFAULT for legacy json`() = runBlocking {
+        val original = PriceWidgetState.Available(
+            price = 96400.0,
+            changePercentage = 5.1,
+            intervalLabelResId = R.string.interval_30d,
+            currency = "usd",
+            timeframeKey = WidgetTimeframe.D30.key
+        )
+
+        val output = ByteArrayOutputStream()
+        PriceWidgetStateDefinition.PriceWidgetStateSerializer.writeTo(original, output)
+        val restored = PriceWidgetStateDefinition.PriceWidgetStateSerializer.readFrom(
+            ByteArrayInputStream(output.toByteArray())
+        )
+
+        assertEquals(original, restored)
+        assertEquals(WidgetTimeframe.D30, restored.styleConfig().timeframe)
+
+        val legacyJsonWithoutTimeframe = """
+            {
+                "type": "com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState.Available",
+                "price": 62000.0,
+                "changePercentage": 1.5,
+                "intervalLabelResId": 123,
+                "currency": "usd",
+                "shapeKey": "circle"
+            }
+        """.trimIndent()
+        val restoredLegacy = PriceWidgetStateDefinition.PriceWidgetStateSerializer.readFrom(
+            ByteArrayInputStream(legacyJsonWithoutTimeframe.toByteArray())
+        )
+        assertEquals(WidgetTimeframe.APP_DEFAULT, restoredLegacy.styleConfig().timeframe)
+        assertEquals(WidgetShape.CIRCLE, restoredLegacy.styleConfig().shape)
+    }
+
+    @Test
+    fun `withStyle updates timeframeKey on all state variants`() {
+        val h24Style = WidgetStyleConfig.fromEnums(timeframe = WidgetTimeframe.H24)
+        val d30Style = WidgetStyleConfig.fromEnums(timeframe = WidgetTimeframe.D30)
+
+        val loading = PriceWidgetState.Loading().withStyle(h24Style)
+        val available = PriceWidgetState.Available(
+            price = 90000.0,
+            changePercentage = 1.0,
+            intervalLabelResId = R.string.interval_7d,
+            currency = "usd"
+        ).withStyle(h24Style)
+        val error = PriceWidgetState.Error(
+            message = "err",
+            lastValidState = available as PriceWidgetState.Available
+        ).withStyle(d30Style) as PriceWidgetState.Error
+
+        assertEquals(WidgetTimeframe.H24, loading.styleConfig().timeframe)
+        assertEquals(WidgetTimeframe.H24, available.styleConfig().timeframe)
+        assertEquals(WidgetTimeframe.D30, error.styleConfig().timeframe)
+        assertEquals(WidgetTimeframe.D30, error.lastValidState?.styleConfig()?.timeframe)
     }
 }
