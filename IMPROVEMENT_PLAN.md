@@ -82,6 +82,3 @@ This document serves as a structured technical specification for an AI agent to 
   2. Execute **Task 4 (Widget Consolidation)**: Delete `widgets.legacy` package, XML layout resources (`legacy_price_widget.xml`), and dual-update logic in `PriceViewModel`.
   3. Strip out `Build.VERSION.SDK_INT >= 31` and `Build.VERSION_CODES.S` branching across the app.
   4. Pair with new UI changes and feature additions to deliver a comprehensive, user-facing `v4.0.0` release.
-
-
-
