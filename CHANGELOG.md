@@ -15,6 +15,23 @@ Date Format: YYYY-MM-DD
 
 ---
 
+## [3.9.0] - [TBD]
+
+### Added
+
+- Added Material 3 Expressive **Shape Widget** (1×1 and 2×2) with five selectable shapes (Pill, Circle, Square, Cookie, and Scallop), hero trend icon duo, and a scrollable shape selector in Customize Widget.
+- Added per-widget **Timeframe** customization for Glance widgets (`App Default`, `24 hours`, `7 days`, `30 days`) with real-time live preview updates and summary badges in the **Your Widgets** hub.
+- Added 30-day (`30D`) historical sparkline trendline support across the dashboard, widget previews, and Chart Widget.
+
+### Changed
+
+- Tightened "Add to Home Screen" bottom sheet widget descriptions across all locales.
+- Updated core dependencies and SDK targets including Kotlin 2.5.0, Compose BOM 2026.12.00, `core-ktx` 1.20.0, `activity-compose` 1.13.1, and `compileSdk` 37.2.
+
+### Fixed
+
+- Fixed Glance widget style saves by pushing `RemoteViews` synchronously before closing `WidgetConfigActivity`, preventing dropped updates on OEM launchers and brief old-style flashes.
+
 ## [3.8.0] - [2027-01-15]
 
 ### Added
