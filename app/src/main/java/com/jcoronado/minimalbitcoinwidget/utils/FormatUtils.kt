@@ -102,4 +102,90 @@ object FormatUtils {
         }
         return " ${formatter.format(change / 100)}"
     }
+
+    /**
+     * Formats price in a compact abbreviated form (e.g. "$96.4k", "¥14.9M", "89,1k €")
+     * suitable for tight 1×1 micro-widgets and long currency strings inside expressive shapes,
+     * preserving the native currency symbol, locale decimal separator, and prefix/suffix placement.
+     */
+    fun formatCompactPriceSeparated(price: Double, currencyCode: String): FormattedPrice {
+        val currency = try {
+            Currency.getInstance(currencyCode.uppercase(Locale.ROOT))
+        } catch (_: Exception) {
+            Currency.getInstance("USD")
+        }
+
+        val nativeSymbol = getNativeSymbol(currency)
+
+        // Probe locale symbol placement using standard currency format
+        val probeFormatter = NumberFormat.getCurrencyInstance(Locale.getDefault())
+        if (probeFormatter is DecimalFormat) {
+            val symbols = probeFormatter.decimalFormatSymbols
+            symbols.currencySymbol = nativeSymbol
+            probeFormatter.decimalFormatSymbols = symbols
+        }
+        val isSymbolAtStart = probeFormatter.format(1.0).trim().startsWith(nativeSymbol)
+
+        val absPrice = kotlin.math.abs(price)
+        val sign = if (price < 0) "-" else ""
+        val numberFormatter = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+            isGroupingUsed = false
+        }
+
+        val compactNumber = when {
+            absPrice >= 1_000_000_000.0 -> {
+                val scaled = absPrice / 1_000_000_000.0
+                val decimals = if (scaled >= 100.0) 0 else 1
+                numberFormatter.minimumFractionDigits = decimals
+                numberFormatter.maximumFractionDigits = decimals
+                "${sign}${numberFormatter.format(scaled)}B"
+            }
+            absPrice >= 1_000_000.0 -> {
+                val scaled = absPrice / 1_000_000.0
+                val decimals = if (scaled >= 100.0) 0 else 1
+                numberFormatter.minimumFractionDigits = decimals
+                numberFormatter.maximumFractionDigits = decimals
+                "${sign}${numberFormatter.format(scaled)}M"
+            }
+            absPrice >= 100_000.0 -> {
+                val scaled = absPrice / 1_000.0
+                numberFormatter.minimumFractionDigits = 0
+                numberFormatter.maximumFractionDigits = 0
+                "${sign}${numberFormatter.format(scaled)}k"
+            }
+            absPrice >= 1_000.0 -> {
+                val scaled = absPrice / 1_000.0
+                numberFormatter.minimumFractionDigits = 1
+                numberFormatter.maximumFractionDigits = 1
+                "${sign}${numberFormatter.format(scaled)}k"
+            }
+            else -> {
+                val decimals = if (absPrice >= 100.0 || currency.defaultFractionDigits == 0) 0 else 1
+                numberFormatter.minimumFractionDigits = decimals
+                numberFormatter.maximumFractionDigits = decimals
+                "${sign}${numberFormatter.format(absPrice)}"
+            }
+        }
+
+        return FormattedPrice(
+            symbol = nativeSymbol,
+            price = compactNumber,
+            symbolAtStart = isSymbolAtStart
+        )
+    }
+
+    /**
+     * Formats percentage change concisely for 1×1 micro-widgets (e.g. "2.4%", "12%", "0.0%").
+     * Sign is conveyed by the adjacent trend icon/color, keeping the string ultra-short.
+     */
+    fun formatCompactChange(change: Double): String {
+        val absChange = kotlin.math.abs(change)
+        val numberFormatter = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+            isGroupingUsed = false
+            val decimals = if (absChange >= 10.0) 0 else 1
+            minimumFractionDigits = decimals
+            maximumFractionDigits = decimals
+        }
+        return "${numberFormatter.format(absChange)}%"
+    }
 }

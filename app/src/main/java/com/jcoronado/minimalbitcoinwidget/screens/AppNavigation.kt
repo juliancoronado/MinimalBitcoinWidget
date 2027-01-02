@@ -237,6 +237,7 @@ fun AppNavigation() {
                             },
                             onAddMinimalWidgetClick = { priceViewModel.requestPinMinimalWidget() },
                             onAddChartWidgetClick = { priceViewModel.requestPinChartWidget() },
+                            onAddShapeWidgetClick = { priceViewModel.requestPinShapeWidget() },
                             onAddWidgetSheetVisibilityChange = { isOpen -> isAddWidgetSheetOpen = isOpen }
                         )
                     }
@@ -376,6 +377,7 @@ fun AppNavigation() {
                                 currentTheme = info.style.theme,
                                 currentTransparentBackground = info.style.transparentBackground,
                                 currentTransparentTextColor = info.style.transparentTextColor,
+                                currentShape = info.style.shape,
                                 price = uiState.price,
                                 percentageChange = uiState.percentageChange,
                                 currency = uiState.selectedCurrency,

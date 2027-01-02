@@ -76,8 +76,9 @@
     <string name="customize_widget_shortcut_description">Yazı tipi, renk, boyut ve tema</string>
     <string name="add_widget_shortcut_title">Ana Ekrana Ekle</string>
     <string name="add_widget_shortcut_description">Ana ekranınız için bir widget seçin</string>
-    <string name="add_widget_minimal_desc">Kompakt fiyat ve değişim yüzdesi</string>
-    <string name="add_widget_chart_desc">Trend grafikli fiyat</string>
+    <string name="add_widget_minimal_desc" formatted="false">Tam fiyat ve % değişim</string>
+    <string name="add_widget_shape_desc">Kapsül, daire, kare ve daha fazlası</string>
+    <string name="add_widget_chart_desc">Trend çizgili fiyat</string>
     <string name="rate_app_shortcut_title">Google Play\'de Puanlayın</string>
     <string name="rate_app_shortcut_description">Bir değerlendirme bırakarak uygulamayı destekleyin</string>
 
@@ -130,4 +131,13 @@
     <string name="debug_apply_btn">Değişiklikleri uygula</string>
     <string name="debug_mock_ui_applied">Sahte kullanıcı arayüzü durumu uygulandı</string>
     <string name="chart_unavailable_30d">Grafik 30G aralığı için mevcut değil</string>
+    <string name="shape_widget_picker_description">Etkileyici şekillerde kompakt Bitcoin fiyatı</string>
+    <string name="widget_preview_shape">Şekil</string>
+    <string name="widget_name_shape">Şekil Widget\'ı</string>
+    <string name="widget_shape">Şekil</string>
+    <string name="widget_shape_circle">Daire</string>
+    <string name="widget_shape_rounded_square">Kare</string>
+    <string name="widget_shape_diagonal_pill">Kapsül</string>
+    <string name="widget_shape_cookie_4">Kurabiye</string>
+    <string name="widget_shape_scallop">Dalga</string>
 </resources>

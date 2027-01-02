@@ -76,8 +76,9 @@
     <string name="customize_widget_shortcut_description">Schriftart, Farbe, Größe und Design</string>
     <string name="add_widget_shortcut_title">Zum Startbildschirm hinzufügen</string>
     <string name="add_widget_shortcut_description">Wählen Sie ein Widget für Ihren Startbildschirm</string>
-    <string name="add_widget_minimal_desc">Kompakter Preis &amp; prozentuale Änderung</string>
-    <string name="add_widget_chart_desc">Preis mit Trenddiagramm</string>
+    <string name="add_widget_minimal_desc" formatted="false">Voller Preis und %-Änderung</string>
+    <string name="add_widget_shape_desc">Pille, Kreis, Quadrat und mehr</string>
+    <string name="add_widget_chart_desc">Preis mit Trendlinie</string>
     <string name="rate_app_shortcut_title">Im Google Play Store bewerten</string>
     <string name="rate_app_shortcut_description">Unterstützen Sie die App mit einer Bewertung</string>
 
@@ -130,4 +131,13 @@
     <string name="debug_apply_btn">Änderungen anwenden</string>
     <string name="debug_mock_ui_applied">Mock-UI-Zustand angewendet</string>
     <string name="chart_unavailable_30d">Diagramm für 30D-Intervall nicht verfügbar</string>
+    <string name="shape_widget_picker_description">Kompakter Bitcoin-Preis in ausdrucksstarken Formen</string>
+    <string name="widget_preview_shape">Form</string>
+    <string name="widget_name_shape">Form-Widget</string>
+    <string name="widget_shape">Form</string>
+    <string name="widget_shape_circle">Kreis</string>
+    <string name="widget_shape_rounded_square">Quadrat</string>
+    <string name="widget_shape_diagonal_pill">Pille</string>
+    <string name="widget_shape_cookie_4">Keks</string>
+    <string name="widget_shape_scallop">Blüte</string>
 </resources>

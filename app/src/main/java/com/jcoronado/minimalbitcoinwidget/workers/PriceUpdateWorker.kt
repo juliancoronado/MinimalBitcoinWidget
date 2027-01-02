@@ -29,6 +29,7 @@ import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidget
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetStateDefinition
 import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidget
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.ShapePriceWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,13 +92,14 @@ class PriceUpdateWorker(
         val manager = GlanceAppWidgetManager(context)
         val priceIds = manager.getGlanceIds(PriceWidget::class.java)
         val chartIds = manager.getGlanceIds(ChartPriceWidget::class.java)
+        val shapeIds = manager.getGlanceIds(ShapePriceWidget::class.java)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val repository = PriceRepository(context)
         val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
         val cachedSparkline = repository.getCachedPriceData()?.getSparklineForInterval(selectedInterval).orEmpty()
 
-        val allIds = priceIds + chartIds
+        val allIds = priceIds + chartIds + shapeIds
         for (glanceId in allIds) {
             updateAppWidgetState(context, PriceWidgetStateDefinition, glanceId) { currentState ->
                 val style = currentState.styleConfig()
@@ -119,7 +121,8 @@ class PriceUpdateWorker(
                     colorStyleKey = style.colorStyleKey,
                     themeKey = style.themeKey,
                     transparentBackground = style.transparentBackground,
-                    transparentTextColorKey = style.transparentTextColorKey
+                    transparentTextColorKey = style.transparentTextColorKey,
+                    shapeKey = style.shapeKey
                 )
             }
         }
@@ -129,6 +132,9 @@ class PriceUpdateWorker(
         }
         if (chartIds.isNotEmpty()) {
             ChartPriceWidget().updateAll(context)
+        }
+        if (shapeIds.isNotEmpty()) {
+            ShapePriceWidget().updateAll(context)
         }
 
         return Result.retry()
@@ -170,11 +176,12 @@ class PriceUpdateWorker(
                 val glanceManager = GlanceAppWidgetManager(context)
                 val glanceIds = glanceManager.getGlanceIds(PriceWidget::class.java)
                 val chartIds = glanceManager.getGlanceIds(ChartPriceWidget::class.java)
+                val shapeIds = glanceManager.getGlanceIds(ShapePriceWidget::class.java)
 
                 val appWidgetManager = AppWidgetManager.getInstance(context)
                 val legacyIds = appWidgetManager.getAppWidgetIds(ComponentName(context, PriceViewModel.LEGACY_WIDGET_WRAPPER_CLASS))
 
-                if (glanceIds.isEmpty() && chartIds.isEmpty() && legacyIds.isEmpty()) {
+                if (glanceIds.isEmpty() && chartIds.isEmpty() && shapeIds.isEmpty() && legacyIds.isEmpty()) {
                     Log.d(LOG_TAG, "No widgets left. Cancelling work.")
                     WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
                 }

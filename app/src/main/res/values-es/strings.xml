@@ -76,8 +76,9 @@
     <string name="customize_widget_shortcut_description">Fuente, color, tamaño y tema</string>
     <string name="add_widget_shortcut_title">Añadir a la pantalla de inicio</string>
     <string name="add_widget_shortcut_description">Elige un widget para tu pantalla de inicio</string>
-    <string name="add_widget_minimal_desc">Precio compacto y porcentaje de cambio</string>
-    <string name="add_widget_chart_desc">Precio con gráfico de tendencia</string>
+    <string name="add_widget_minimal_desc" formatted="false">Precio completo y cambio en %</string>
+    <string name="add_widget_shape_desc">Cápsula, círculo, cuadrado y más</string>
+    <string name="add_widget_chart_desc">Precio con línea de tendencia</string>
     <string name="rate_app_shortcut_title">Valorar en Google Play</string>
     <string name="rate_app_shortcut_description">Apoya la app dejando una reseña</string>
 
@@ -130,4 +131,13 @@
     <string name="debug_apply_btn">Aplicar cambios</string>
     <string name="debug_mock_ui_applied">Estado de UI simulado aplicado</string>
     <string name="chart_unavailable_30d">Gráfico no disponible para el intervalo de 30D</string>
+    <string name="shape_widget_picker_description">Precio compacto de Bitcoin en formas expresivas</string>
+    <string name="widget_preview_shape">Forma</string>
+    <string name="widget_name_shape">Widget de Forma</string>
+    <string name="widget_shape">Forma</string>
+    <string name="widget_shape_circle">Círculo</string>
+    <string name="widget_shape_rounded_square">Cuadrado</string>
+    <string name="widget_shape_diagonal_pill">Cápsula</string>
+    <string name="widget_shape_cookie_4">Galleta</string>
+    <string name="widget_shape_scallop">Onda</string>
 </resources>

@@ -3,6 +3,7 @@ package com.jcoronado.minimalbitcoinwidget.widgets.glance
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetShape
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
@@ -16,6 +17,7 @@ sealed class PriceWidgetState {
     abstract val themeKey: String
     abstract val transparentBackground: Boolean
     abstract val transparentTextColorKey: String
+    abstract val shapeKey: String
 
     fun styleConfig(): WidgetStyleConfig = WidgetStyleConfig(
         fontKey = fontKey,
@@ -23,7 +25,8 @@ sealed class PriceWidgetState {
         colorStyleKey = colorStyleKey,
         themeKey = themeKey,
         transparentBackground = transparentBackground,
-        transparentTextColorKey = transparentTextColorKey
+        transparentTextColorKey = transparentTextColorKey,
+        shapeKey = shapeKey
     )
 
     fun withStyle(style: WidgetStyleConfig): PriceWidgetState = when (this) {
@@ -33,7 +36,8 @@ sealed class PriceWidgetState {
             colorStyleKey = style.colorStyleKey,
             themeKey = style.themeKey,
             transparentBackground = style.transparentBackground,
-            transparentTextColorKey = style.transparentTextColorKey
+            transparentTextColorKey = style.transparentTextColorKey,
+            shapeKey = style.shapeKey
         )
         is Available -> copy(
             fontKey = style.fontKey,
@@ -41,7 +45,8 @@ sealed class PriceWidgetState {
             colorStyleKey = style.colorStyleKey,
             themeKey = style.themeKey,
             transparentBackground = style.transparentBackground,
-            transparentTextColorKey = style.transparentTextColorKey
+            transparentTextColorKey = style.transparentTextColorKey,
+            shapeKey = style.shapeKey
         )
         is Error -> copy(
             lastValidState = lastValidState?.copy(
@@ -50,14 +55,16 @@ sealed class PriceWidgetState {
                 colorStyleKey = style.colorStyleKey,
                 themeKey = style.themeKey,
                 transparentBackground = style.transparentBackground,
-                transparentTextColorKey = style.transparentTextColorKey
+                transparentTextColorKey = style.transparentTextColorKey,
+                shapeKey = style.shapeKey
             ),
             fontKey = style.fontKey,
             priceSizeKey = style.priceSizeKey,
             colorStyleKey = style.colorStyleKey,
             themeKey = style.themeKey,
             transparentBackground = style.transparentBackground,
-            transparentTextColorKey = style.transparentTextColorKey
+            transparentTextColorKey = style.transparentTextColorKey,
+            shapeKey = style.shapeKey
         )
     }
 
@@ -68,7 +75,8 @@ sealed class PriceWidgetState {
         override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
         override val themeKey: String = WidgetTheme.DEFAULT.key,
         override val transparentBackground: Boolean = false,
-        override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
+        override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
+        override val shapeKey: String = WidgetShape.DEFAULT.key
     ) : PriceWidgetState()
 
     @Serializable
@@ -83,7 +91,8 @@ sealed class PriceWidgetState {
         override val themeKey: String = WidgetTheme.DEFAULT.key,
         override val transparentBackground: Boolean = false,
         override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
-        val sparklinePrices: List<Double> = emptyList()
+        val sparklinePrices: List<Double> = emptyList(),
+        override val shapeKey: String = WidgetShape.DEFAULT.key
     ) : PriceWidgetState()
 
     @Serializable
@@ -95,6 +104,7 @@ sealed class PriceWidgetState {
         override val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
         override val themeKey: String = WidgetTheme.DEFAULT.key,
         override val transparentBackground: Boolean = false,
-        override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
+        override val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
+        override val shapeKey: String = WidgetShape.DEFAULT.key
     ) : PriceWidgetState()
 }

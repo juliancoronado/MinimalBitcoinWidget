@@ -16,7 +16,11 @@ object WidgetBitmapUtils {
 
     const val WIDGET_LETTER_SPACING_EM = 0.03f
 
-    fun getTypeface(context: Context, widgetFont: WidgetFont): Typeface? {
+    fun getTypeface(
+        context: Context,
+        widgetFont: WidgetFont,
+        weight: Int = 400
+    ): Typeface? {
         if (widgetFont.fontResId == null) {
             return null
         }
@@ -26,7 +30,7 @@ object WidgetBitmapUtils {
             return null
         }
 
-        return Typeface.create(baseTypeface, 400, false)
+        return Typeface.create(baseTypeface, weight, false)
     }
 
     /**

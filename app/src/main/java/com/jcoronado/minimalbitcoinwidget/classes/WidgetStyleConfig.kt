@@ -14,7 +14,8 @@ data class WidgetStyleConfig(
     val colorStyleKey: String = WidgetColorStyle.DEFAULT.key,
     val themeKey: String = WidgetTheme.DEFAULT.key,
     val transparentBackground: Boolean = false,
-    val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key
+    val transparentTextColorKey: String = WidgetTransparentTextColor.DEFAULT.key,
+    val shapeKey: String = WidgetShape.DEFAULT.key
 ) {
     val font: WidgetFont
         get() = WidgetFont.fromKey(fontKey)
@@ -31,6 +32,9 @@ data class WidgetStyleConfig(
     val transparentTextColor: WidgetTransparentTextColor
         get() = WidgetTransparentTextColor.fromKey(transparentTextColorKey)
 
+    val shape: WidgetShape
+        get() = WidgetShape.fromKey(shapeKey)
+
     companion object {
         val APP_DEFAULT = WidgetStyleConfig()
 
@@ -40,7 +44,8 @@ data class WidgetStyleConfig(
             colorStyle: WidgetColorStyle = WidgetColorStyle.DEFAULT,
             theme: WidgetTheme = WidgetTheme.DEFAULT,
             transparentBackground: Boolean = false,
-            transparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT
+            transparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT,
+            shape: WidgetShape = WidgetShape.DEFAULT
         ): WidgetStyleConfig {
             return WidgetStyleConfig(
                 fontKey = font.key,
@@ -48,7 +53,8 @@ data class WidgetStyleConfig(
                 colorStyleKey = colorStyle.key,
                 themeKey = theme.key,
                 transparentBackground = transparentBackground,
-                transparentTextColorKey = transparentTextColor.key
+                transparentTextColorKey = transparentTextColor.key,
+                shapeKey = shape.key
             )
         }
 
