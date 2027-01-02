@@ -76,8 +76,9 @@
     <string name="customize_widget_shortcut_description">Carattere, colore, dimensione e tema</string>
     <string name="add_widget_shortcut_title">Aggiungi alla schermata iniziale</string>
     <string name="add_widget_shortcut_description">Scegli un widget per la schermata iniziale</string>
-    <string name="add_widget_minimal_desc">Prezzo compatto e variazione percentuale</string>
-    <string name="add_widget_chart_desc">Prezzo con grafico di tendenza</string>
+    <string name="add_widget_minimal_desc" formatted="false">Prezzo completo e variazione %</string>
+    <string name="add_widget_shape_desc">Pillola, cerchio, quadrato e altro</string>
+    <string name="add_widget_chart_desc">Prezzo con linea di tendenza</string>
     <string name="rate_app_shortcut_title">Valuta su Google Play</string>
     <string name="rate_app_shortcut_description">Supporta l\'app lasciando una recensione</string>
 

@@ -318,7 +318,7 @@ fun AddWidgetBottomSheet(
                 },
                 supportingContent = {
                     Text(
-                        text = stringResource(R.string.shape_widget_picker_description),
+                        text = stringResource(R.string.add_widget_shape_desc),
                     )
                 }
             )

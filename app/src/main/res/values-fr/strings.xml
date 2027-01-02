@@ -76,8 +76,9 @@
     <string name="customize_widget_shortcut_description">Police, couleur, taille et thème</string>
     <string name="add_widget_shortcut_title">Ajouter à l\'écran d\'accueil</string>
     <string name="add_widget_shortcut_description">Choisissez un widget pour votre écran d\'accueil</string>
-    <string name="add_widget_minimal_desc">Prix compact et pourcentage de variation</string>
-    <string name="add_widget_chart_desc">Prix avec graphique de tendance</string>
+    <string name="add_widget_minimal_desc" formatted="false">Prix complet et variation en %</string>
+    <string name="add_widget_shape_desc">Pilule, cercle, carré et plus</string>
+    <string name="add_widget_chart_desc">Prix avec courbe de tendance</string>
     <string name="rate_app_shortcut_title">Noter sur Google Play</string>
     <string name="rate_app_shortcut_description">Soutenez l\'application en laissant un avis</string>
 

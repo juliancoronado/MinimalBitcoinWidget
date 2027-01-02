@@ -76,8 +76,9 @@
     <string name="customize_widget_shortcut_description">Schriftart, Farbe, Größe und Design</string>
     <string name="add_widget_shortcut_title">Zum Startbildschirm hinzufügen</string>
     <string name="add_widget_shortcut_description">Wählen Sie ein Widget für Ihren Startbildschirm</string>
-    <string name="add_widget_minimal_desc">Kompakter Preis &amp; prozentuale Änderung</string>
-    <string name="add_widget_chart_desc">Preis mit Trenddiagramm</string>
+    <string name="add_widget_minimal_desc" formatted="false">Voller Preis und %-Änderung</string>
+    <string name="add_widget_shape_desc">Pille, Kreis, Quadrat und mehr</string>
+    <string name="add_widget_chart_desc">Preis mit Trendlinie</string>
     <string name="rate_app_shortcut_title">Im Google Play Store bewerten</string>
     <string name="rate_app_shortcut_description">Unterstützen Sie die App mit einer Bewertung</string>
 
