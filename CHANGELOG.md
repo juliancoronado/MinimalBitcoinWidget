@@ -15,7 +15,7 @@ Date Format: YYYY-MM-DD
 
 ---
 
-## [3.8.0] - [DATE]
+## [3.8.0] - [2027-01-15]
 
 ### Added
 
