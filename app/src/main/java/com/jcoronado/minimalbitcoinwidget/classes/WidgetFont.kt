@@ -25,11 +25,11 @@ enum class WidgetFont(
         letterSpacingEm = 0f
     );
 
-    fun getFontFamily(): FontFamily {
+    fun getFontFamily(systemFontFamily: FontFamily = FontFamily.Default): FontFamily {
         return if (fontResId != null) {
             googleSansRoundedFontFamily
         } else {
-            FontFamily.SansSerif
+            systemFontFamily
         }
     }
 

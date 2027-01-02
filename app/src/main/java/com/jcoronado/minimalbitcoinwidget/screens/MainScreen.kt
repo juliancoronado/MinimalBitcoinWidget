@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,12 +69,18 @@ import java.text.SimpleDateFormat
 @Composable
 fun MainScreen(
     uiState: PriceUiState,
+    hasPlacedGlanceWidgets: Boolean = true,
     onRefresh: () -> Unit,
     onCustomizeWidgetClick: () -> Unit,
     onAddMinimalWidgetClick: () -> Unit,
     onAddChartWidgetClick: () -> Unit,
+    onAddWidgetSheetVisibilityChange: (Boolean) -> Unit = {},
 ) {
     var showAddWidgetSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showAddWidgetSheet) {
+        onAddWidgetSheetVisibilityChange(showAddWidgetSheet)
+    }
 
     Scaffold(
         topBar = {
@@ -113,7 +120,10 @@ fun MainScreen(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
             )
-            CustomizeWidgetShortcut(onClick = onCustomizeWidgetClick)
+            CustomizeWidgetShortcut(
+                enabled = hasPlacedGlanceWidgets,
+                onClick = onCustomizeWidgetClick
+            )
             AddWidgetShortcut(onClick = { showAddWidgetSheet = true })
 
             // Prevents widget action tiles from being covered by the floating nav bar
@@ -136,9 +146,13 @@ fun MainScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CustomizeWidgetShortcut(onClick: () -> Unit) {
+fun CustomizeWidgetShortcut(
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
     val view = LocalView.current
     SegmentedListItem(
+        enabled = enabled,
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
         verticalAlignment = Alignment.CenterVertically,
         onClick = {
@@ -159,7 +173,13 @@ fun CustomizeWidgetShortcut(onClick: () -> Unit) {
         },
         supportingContent = {
             Text(
-                text = stringResource(R.string.customize_widget_shortcut_description),
+                text = stringResource(
+                    if (enabled) {
+                        R.string.customize_widget_shortcut_description
+                    } else {
+                        R.string.customize_widget_add_first_hint
+                    }
+                ),
             )
         },
         trailingContent = {

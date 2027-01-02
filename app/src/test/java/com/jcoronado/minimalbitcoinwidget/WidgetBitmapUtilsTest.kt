@@ -147,6 +147,14 @@ class WidgetBitmapUtilsTest {
     }
 
     @Test
+    fun `WidgetTransparentTextColor fromKey returns expected values and fallback`() {
+        assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.LIGHT, com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.fromKey("light"))
+        assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.DARK, com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.fromKey("dark"))
+        assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.LIGHT, com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.fromKey("unknown"))
+        assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.LIGHT, com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor.fromKey(null))
+    }
+
+    @Test
     fun `WidgetTheme fromKey returns expected values and fallback`() {
         assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme.SYSTEM, com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme.fromKey("system"))
         assertEquals(com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme.LIGHT, com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme.fromKey("light"))

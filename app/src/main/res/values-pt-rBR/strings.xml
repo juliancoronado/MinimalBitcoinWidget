@@ -42,10 +42,15 @@
     <string name="widget_colors">Cores</string>
     <string name="widget_colors_dynamic">Dinâmico</string>
     <string name="widget_colors_solid">Sólido</string>
+    <string name="widget_colors_transparent">Transparente</string>
+    <string name="widget_background">Fundo</string>
     <string name="widget_theme">Tema</string>
     <string name="widget_theme_system">Padrão do sistema</string>
     <string name="widget_theme_light">Claro</string>
     <string name="widget_theme_dark">Escuro</string>
+    <string name="widget_text_color">Cor do texto</string>
+    <string name="widget_text_color_light">Claro</string>
+    <string name="widget_text_color_dark">Escuro</string>
     <string name="dynamic_colors">Cores dinâmicas</string>
     <string name="dynamic_colors_subtitle">Seguir cores do tema do dispositivo</string>
     <string name="show_price_chart">Gráfico de preço</string>
@@ -107,6 +112,12 @@
     <string name="error_network">Erro de conexão de rede</string>
     <string name="error_update_price">Não foi possível atualizar o preço</string>
     <string name="reset_to_default">Redefinir para o padrão</string>
+
+    <!-- Per-Widget Customization Hub -->
+    <string name="your_widgets_title">Seus widgets</string>
+    <string name="widget_name_price">Widget de preço</string>
+    <string name="widget_name_chart">Widget de gráfico</string>
+    <string name="customize_widget_add_first_hint">Adicione um widget para começar</string>
 
     <string name="mail_error">Nenhum aplicativo de e-mail encontrado</string>
 

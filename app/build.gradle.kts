@@ -17,9 +17,10 @@ android {
         applicationId = "com.jcoronado.minimalbitcoinwidget"
         minSdk = 30
         targetSdk = 37
-        // last public release version = 3.6.0 (37)
-        versionCode = 39
-        versionName = "3.7.0"
+        // last public release version = 3.7.0 (39)
+        // pending public release version = 3.8.0 (44)
+        versionCode = 44
+        versionName = "3.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -119,4 +120,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // play in-app review
+    implementation(libs.play.review)
+    implementation(libs.play.review.ktx)
 }

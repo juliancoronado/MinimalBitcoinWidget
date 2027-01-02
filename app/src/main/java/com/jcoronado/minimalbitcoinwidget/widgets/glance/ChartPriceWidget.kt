@@ -22,6 +22,7 @@ import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -50,10 +51,7 @@ import com.jcoronado.minimalbitcoinwidget.MainActivity
 import com.jcoronado.minimalbitcoinwidget.R
 import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.Prefs
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
-import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
 import com.jcoronado.minimalbitcoinwidget.data.PriceRepository
 import com.jcoronado.minimalbitcoinwidget.ui.components.PLACEHOLDER_SPARKLINE_PRICES
 import com.jcoronado.minimalbitcoinwidget.utils.FormatUtils
@@ -86,14 +84,19 @@ class ChartPriceWidget : GlanceAppWidget() {
         }
     }
 
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        super.onDelete(context, glanceId)
+        try {
+            val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+            PriceWidgetStateDefinition.evictForAppWidgetId(appWidgetId)
+        } catch (_: Exception) {
+            // Ignore if glanceId is no longer mapped
+        }
+    }
+
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val repository = PriceRepository(context)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-
-        val fontKey = prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-        val priceSizeKey = prefs.getString(Prefs.WIDGET_PRICE_SIZE, "default") ?: "default"
-        val colorStyleKey = prefs.getString(Prefs.WIDGET_COLOR_STYLE, "dynamic") ?: "dynamic"
-        val themeKey = prefs.getString(Prefs.WIDGET_THEME, "system") ?: "system"
         val selectedInterval = prefs.getInt(Prefs.SELECTED_CHANGE_PERCENTAGE, AppConstants.CHANGE_PERCENTAGE_DEFAULT)
         val interval = TimeInterval.fromValue(selectedInterval)
 
@@ -105,10 +108,6 @@ class ChartPriceWidget : GlanceAppWidget() {
                     changePercentage = mockData.getPercentageForInterval(selectedInterval),
                     intervalLabelResId = interval.labelResId,
                     currency = repository.getMockCurrency(),
-                    fontKey = fontKey,
-                    priceSizeKey = priceSizeKey,
-                    colorStyleKey = colorStyleKey,
-                    themeKey = themeKey,
                     sparklinePrices = mockData.getSparklineForInterval(selectedInterval)
                 )
             }
@@ -120,22 +119,14 @@ class ChartPriceWidget : GlanceAppWidget() {
                         changePercentage = cachedData.getPercentageForInterval(selectedInterval),
                         intervalLabelResId = interval.labelResId,
                         currency = repository.getSelectedCurrency(),
-                        fontKey = fontKey,
-                        priceSizeKey = priceSizeKey,
-                        colorStyleKey = colorStyleKey,
-                        themeKey = themeKey,
                         sparklinePrices = cachedData.getSparklineForInterval(selectedInterval)
                     )
                 } else {
                     PriceWidgetState.Available(
-                        price = 52849.10,
-                        changePercentage = 2.45,
+                        price = AppConstants.PREVIEW_PLACEHOLDER_PRICE,
+                        changePercentage = AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
                         intervalLabelResId = interval.labelResId,
                         currency = repository.getSelectedCurrency(),
-                        fontKey = fontKey,
-                        priceSizeKey = priceSizeKey,
-                        colorStyleKey = colorStyleKey,
-                        themeKey = themeKey,
                         sparklinePrices = if (selectedInterval == 2) emptyList() else PLACEHOLDER_SPARKLINE_PRICES
                     )
                 }
@@ -152,37 +143,22 @@ class ChartPriceWidget : GlanceAppWidget() {
     private fun WidgetContent(state: PriceWidgetState, size: DpSize) {
         val context = LocalContext.current
 
-        val fontKey = when (state) {
-            is PriceWidgetState.Available -> state.fontKey
-            is PriceWidgetState.Error -> state.fontKey
-            is PriceWidgetState.Loading -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                prefs.getString(Prefs.SELECTED_WIDGET_FONT, WidgetFont.DEFAULT.key) ?: WidgetFont.DEFAULT.key
-            }
-        }
-        val widgetFont = WidgetFont.fromKey(fontKey)
+        val style = state.styleConfig()
+        val widgetFont = style.font
         val typeface = WidgetBitmapUtils.getTypeface(context, widgetFont)
 
-        val colorStyleKey = when (state) {
-            is PriceWidgetState.Available -> state.colorStyleKey
-            is PriceWidgetState.Error -> state.colorStyleKey
-            is PriceWidgetState.Loading -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                prefs.getString(Prefs.WIDGET_COLOR_STYLE, WidgetColorStyle.DYNAMIC.key) ?: WidgetColorStyle.DYNAMIC.key
-            }
-        }
-        val themeKey = when (state) {
-            is PriceWidgetState.Available -> state.themeKey
-            is PriceWidgetState.Error -> state.themeKey
-            is PriceWidgetState.Loading -> {
-                val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-                prefs.getString(Prefs.WIDGET_THEME, WidgetTheme.SYSTEM.key) ?: WidgetTheme.SYSTEM.key
-            }
-        }
-        val colorStyle = WidgetColorStyle.fromKey(colorStyleKey)
-        val widgetTheme = WidgetTheme.fromKey(themeKey)
+        val colorStyle = style.colorStyle
+        val widgetTheme = style.theme
+        val transparentBackground = style.transparentBackground
+        val transparentTextColor = style.transparentTextColor
 
-        val colorProviders = GlanceColorScheme.colorsFor(context, colorStyle, widgetTheme)
+        val colorProviders = GlanceColorScheme.colorsFor(
+            context = context,
+            colorStyle = colorStyle,
+            widgetTheme = widgetTheme,
+            transparentBackground = transparentBackground,
+            transparentTextColor = transparentTextColor
+        )
 
         GlanceTheme(colors = colorProviders) {
             val systemCornerRadiusDefined = LocalContext.current.resources
@@ -193,6 +169,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                 modifier = backgroundModifier,
                 colorStyle = colorStyle,
                 widgetTheme = widgetTheme,
+                transparentBackground = transparentBackground,
                 systemCornerRadiusDefined = systemCornerRadiusDefined
             )
 
@@ -248,22 +225,11 @@ class ChartPriceWidget : GlanceAppWidget() {
         typeface: Typeface?,
         error: Boolean = false
     ) {
-        val width = size.width
-        val height = size.height
-
-        when {
-            width >= 240.dp && height >= 120.dp -> {
-                LargeLayout(state, size, typeface, error)
-            }
-            height >= 120.dp -> {
-                MediumLayout(state, size, typeface, error)
-            }
-            width >= 240.dp -> {
-                WideSlimLayout(state, size, typeface, error)
-            }
-            else -> {
-                CompactLayout(state, size, typeface, error)
-            }
+        when (WidgetLayoutSpec.resolveChartLayoutMode(size.width, size.height)) {
+            ChartLayoutMode.LARGE -> LargeLayout(state, size, typeface, error)
+            ChartLayoutMode.MEDIUM -> MediumLayout(state, size, typeface, error)
+            ChartLayoutMode.WIDE_SLIM -> WideSlimLayout(state, size, typeface, error)
+            ChartLayoutMode.COMPACT -> CompactLayout(state, size, typeface, error)
         }
     }
 
@@ -283,15 +249,18 @@ class ChartPriceWidget : GlanceAppWidget() {
 
         if (isUnavailable) {
             Column(
-                modifier = GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = GlanceModifier.fillMaxSize().padding(
+                    horizontal = WidgetLayoutSpec.Compact.unavailableHorizontalPadding,
+                    vertical = WidgetLayoutSpec.Compact.unavailableVerticalPadding
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(GlanceModifier.defaultWeight())
                 Header(state.currency, state.intervalLabelResId, typeface)
-                Spacer(modifier = GlanceModifier.height(3.dp))
-                PriceValue(state, typeface, scaleFactor = 0.95f)
-                Spacer(modifier = GlanceModifier.height(3.dp))
+                Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.unavailableGap))
+                PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Compact.priceScaleFactor)
+                Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.unavailableGap))
                 PriceChange(state.changePercentage, error, typeface)
                 Spacer(GlanceModifier.defaultWeight())
             }
@@ -300,23 +269,28 @@ class ChartPriceWidget : GlanceAppWidget() {
                 modifier = GlanceModifier.fillMaxSize()
             ) {
                 Column(
-                    modifier = GlanceModifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp)
+                    modifier = GlanceModifier.fillMaxWidth().padding(
+                        start = WidgetLayoutSpec.Compact.headerHorizontalPadding,
+                        end = WidgetLayoutSpec.Compact.headerHorizontalPadding,
+                        top = WidgetLayoutSpec.Compact.headerTopPadding
+                    )
                 ) {
                     Header(state.currency, state.intervalLabelResId, typeface)
-                    Spacer(modifier = GlanceModifier.height(2.dp))
-                    PriceValue(state, typeface, scaleFactor = 0.95f)
-                    Spacer(modifier = GlanceModifier.height(2.dp))
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.metricGap))
+                    PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Compact.priceScaleFactor)
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.metricGap))
                     PriceChange(state.changePercentage, error, typeface)
                 }
-                Spacer(modifier = GlanceModifier.height(2.dp))
+                Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Compact.metricGap))
 
                 ChartImage(
                     prices = state.sparklinePrices,
                     isPositive = state.changePercentage >= 0,
                     widthDp = size.width,
-                    heightDp = (size.height - 76.dp).coerceAtLeast(20.dp),
+                    heightDp = (size.height - WidgetLayoutSpec.Compact.chartReservedHeaderHeight)
+                        .coerceAtLeast(WidgetLayoutSpec.Compact.chartMinHeight),
                     includeGradient = false,
-                    strokeWidthDp = 2.0f,
+                    strokeWidthDp = WidgetLayoutSpec.Compact.strokeWidthDp,
                     modifier = GlanceModifier.defaultWeight().fillMaxWidth()
                 )
             }
@@ -339,7 +313,10 @@ class ChartPriceWidget : GlanceAppWidget() {
 
         if (isUnavailable) {
             Row(
-                modifier = GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = GlanceModifier.fillMaxSize().padding(
+                    horizontal = WidgetLayoutSpec.WideSlim.unavailableHorizontalPadding,
+                    vertical = WidgetLayoutSpec.WideSlim.unavailableVerticalPadding
+                ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
@@ -347,14 +324,19 @@ class ChartPriceWidget : GlanceAppWidget() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Header(state.currency, state.intervalLabelResId, typeface)
-                    Spacer(modifier = GlanceModifier.height(4.dp))
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.WideSlim.unavailableGap))
                     PriceChange(state.changePercentage, error, typeface)
                 }
-                PriceValue(state, typeface, scaleFactor = 1.15f)
+                PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.WideSlim.unavailablePriceScaleFactor)
             }
         } else {
+            val chartWidth = size.width * WidgetLayoutSpec.WideSlim.chartWidthFraction
             Row(
-                modifier = GlanceModifier.fillMaxSize().padding(start = 14.dp, top = 8.dp, bottom = 8.dp),
+                modifier = GlanceModifier.fillMaxSize().padding(
+                    start = WidgetLayoutSpec.WideSlim.startPadding,
+                    top = WidgetLayoutSpec.WideSlim.verticalPadding,
+                    bottom = WidgetLayoutSpec.WideSlim.verticalPadding
+                ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
@@ -362,20 +344,20 @@ class ChartPriceWidget : GlanceAppWidget() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Header(state.currency, state.intervalLabelResId, typeface)
-                    Spacer(modifier = GlanceModifier.height(2.dp))
-                    PriceValue(state, typeface, scaleFactor = 1.0f)
-                    Spacer(modifier = GlanceModifier.height(2.dp))
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.WideSlim.metricGap))
+                    PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.WideSlim.priceScaleFactor)
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.WideSlim.metricGap))
                     PriceChange(state.changePercentage, error, typeface)
                 }
 
                 ChartImage(
                     prices = state.sparklinePrices,
                     isPositive = state.changePercentage >= 0,
-                    widthDp = size.width * 0.52f,
+                    widthDp = chartWidth,
                     heightDp = size.height,
                     includeGradient = false,
-                    strokeWidthDp = 2.2f,
-                    modifier = GlanceModifier.width(size.width * 0.52f).height(size.height)
+                    strokeWidthDp = WidgetLayoutSpec.WideSlim.strokeWidthDp,
+                    modifier = GlanceModifier.width(chartWidth).height(size.height)
                 )
             }
         }
@@ -397,15 +379,18 @@ class ChartPriceWidget : GlanceAppWidget() {
 
         if (isUnavailable) {
             Column(
-                modifier = GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = GlanceModifier.fillMaxSize().padding(
+                    horizontal = WidgetLayoutSpec.Medium.unavailableHorizontalPadding,
+                    vertical = WidgetLayoutSpec.Medium.unavailableVerticalPadding
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(GlanceModifier.defaultWeight())
                 Header(state.currency, state.intervalLabelResId, typeface)
-                Spacer(modifier = GlanceModifier.height(10.dp))
-                PriceValue(state, typeface, scaleFactor = 1.0f)
-                Spacer(modifier = GlanceModifier.height(10.dp))
+                Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.unavailableGap))
+                PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Medium.priceScaleFactor)
+                Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.unavailableGap))
                 PriceChange(state.changePercentage, error, typeface)
                 Spacer(GlanceModifier.defaultWeight())
             }
@@ -414,24 +399,29 @@ class ChartPriceWidget : GlanceAppWidget() {
                 modifier = GlanceModifier.fillMaxSize()
             ) {
                 Column(
-                    modifier = GlanceModifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp)
+                    modifier = GlanceModifier.fillMaxWidth().padding(
+                        start = WidgetLayoutSpec.Medium.headerHorizontalPadding,
+                        end = WidgetLayoutSpec.Medium.headerHorizontalPadding,
+                        top = WidgetLayoutSpec.Medium.headerTopPadding
+                    )
                 ) {
                     Header(state.currency, state.intervalLabelResId, typeface)
-                    Spacer(modifier = GlanceModifier.height(3.dp))
-                    PriceValue(state, typeface, scaleFactor = 1.0f)
-                    Spacer(modifier = GlanceModifier.height(3.dp))
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.metricGap))
+                    PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Medium.priceScaleFactor)
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.metricGap))
                     PriceChange(state.changePercentage, error, typeface)
                 }
 
-                Spacer(modifier = GlanceModifier.height(3.dp))
+                Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Medium.metricGap))
 
                 ChartImage(
                     prices = state.sparklinePrices,
                     isPositive = state.changePercentage >= 0,
                     widthDp = size.width,
-                    heightDp = (size.height - 86.dp).coerceAtLeast(44.dp),
+                    heightDp = (size.height - WidgetLayoutSpec.Medium.chartReservedHeaderHeight)
+                        .coerceAtLeast(WidgetLayoutSpec.Medium.chartMinHeight),
                     includeGradient = false,
-                    strokeWidthDp = 2.6f,
+                    strokeWidthDp = WidgetLayoutSpec.Medium.strokeWidthDp,
                     modifier = GlanceModifier.defaultWeight().fillMaxWidth()
                 )
             }
@@ -454,7 +444,10 @@ class ChartPriceWidget : GlanceAppWidget() {
 
         if (isUnavailable) {
             Column(
-                modifier = GlanceModifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
+                modifier = GlanceModifier.fillMaxSize().padding(
+                    horizontal = WidgetLayoutSpec.Large.unavailableHorizontalPadding,
+                    vertical = WidgetLayoutSpec.Large.unavailableVerticalPadding
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -467,7 +460,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                     PriceChange(state.changePercentage, error, typeface)
                 }
                 Spacer(GlanceModifier.defaultWeight())
-                PriceValue(state, typeface, scaleFactor = 1.35f)
+                PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Large.unavailablePriceScaleFactor)
                 Spacer(GlanceModifier.defaultWeight())
             }
         } else {
@@ -475,7 +468,11 @@ class ChartPriceWidget : GlanceAppWidget() {
                 modifier = GlanceModifier.fillMaxSize()
             ) {
                 Column(
-                    modifier = GlanceModifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)
+                    modifier = GlanceModifier.fillMaxWidth().padding(
+                        start = WidgetLayoutSpec.Large.headerHorizontalPadding,
+                        end = WidgetLayoutSpec.Large.headerHorizontalPadding,
+                        top = WidgetLayoutSpec.Large.headerTopPadding
+                    )
                 ) {
                     Row(
                         modifier = GlanceModifier.fillMaxWidth(),
@@ -485,19 +482,20 @@ class ChartPriceWidget : GlanceAppWidget() {
                         Spacer(modifier = GlanceModifier.defaultWeight())
                         PriceChange(state.changePercentage, error, typeface)
                     }
-                    Spacer(modifier = GlanceModifier.height(4.dp))
-                    PriceValue(state, typeface, scaleFactor = 1.20f)
+                    Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Large.metricGap))
+                    PriceValue(state, typeface, scaleFactor = WidgetLayoutSpec.Large.priceScaleFactor)
                 }
 
-                Spacer(modifier = GlanceModifier.height(4.dp))
+                Spacer(modifier = GlanceModifier.height(WidgetLayoutSpec.Large.metricGap))
 
                 ChartImage(
                     prices = state.sparklinePrices,
                     isPositive = state.changePercentage >= 0,
                     widthDp = size.width,
-                    heightDp = (size.height - 76.dp).coerceAtLeast(48.dp),
+                    heightDp = (size.height - WidgetLayoutSpec.Large.chartReservedHeaderHeight)
+                        .coerceAtLeast(WidgetLayoutSpec.Large.chartMinHeight),
                     includeGradient = false,
-                    strokeWidthDp = 2.6f,
+                    strokeWidthDp = WidgetLayoutSpec.Large.strokeWidthDp,
                     modifier = GlanceModifier.defaultWeight().fillMaxWidth()
                 )
             }
@@ -569,9 +567,9 @@ class ChartPriceWidget : GlanceAppWidget() {
                 provider = ImageProvider(R.drawable.rounded_currency_bitcoin_24),
                 contentDescription = context.getString(R.string.bitcoin_icon_description),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.secondary),
-                modifier = GlanceModifier.size(14.dp)
+                modifier = GlanceModifier.size(WidgetLayoutSpec.headerIconSize)
             )
-            Spacer(modifier = GlanceModifier.width(2.dp))
+            Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.headerIconSpacing))
             if (typeface != null) {
                 val headerBitmap = WidgetBitmapUtils.createTextBitmap(
                     context = context,
@@ -613,11 +611,11 @@ class ChartPriceWidget : GlanceAppWidget() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (priceData.symbolAtStart) {
                 RenderPriceText(context, priceData.symbol, symbolFontSize, typeface)
-                Spacer(modifier = GlanceModifier.width(2.dp))
+                Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.priceSymbolSpacing))
                 RenderPriceText(context, priceData.price, priceFontSize, typeface)
             } else {
                 RenderPriceText(context, priceData.price, priceFontSize, typeface)
-                Spacer(modifier = GlanceModifier.width(2.dp))
+                Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.priceSymbolSpacing))
                 RenderPriceText(context, priceData.symbol, symbolFontSize, typeface)
             }
         }
@@ -705,8 +703,11 @@ class ChartPriceWidget : GlanceAppWidget() {
         } else {
             GlanceModifier
                 .background(containerColor)
-                .cornerRadius(10.dp)
-                .padding(horizontal = 6.dp, vertical = 2.dp)
+                .cornerRadius(WidgetLayoutSpec.chartPillCornerRadius)
+                .padding(
+                    horizontal = WidgetLayoutSpec.chartPillHorizontalPadding,
+                    vertical = WidgetLayoutSpec.chartPillVerticalPadding
+                )
         }
 
         Box(
@@ -718,14 +719,15 @@ class ChartPriceWidget : GlanceAppWidget() {
                     provider = ImageProvider(iconRes),
                     contentDescription = iconDesc,
                     colorFilter = ColorFilter.tint(iconColor),
-                    modifier = GlanceModifier.size(13.dp).padding(top = 1.dp)
+                    modifier = GlanceModifier.size(WidgetLayoutSpec.chartPillIconSize)
+                        .padding(top = WidgetLayoutSpec.chartPillIconTopPadding)
                 )
-                Spacer(modifier = GlanceModifier.width(3.dp))
+                Spacer(modifier = GlanceModifier.width(WidgetLayoutSpec.chartPillIconSpacing))
                 if (typeface != null) {
                     val textBitmap = WidgetBitmapUtils.createTextBitmap(
                         context = context,
                         text = changeText,
-                        fontSizeSp = 11.5f,
+                        fontSizeSp = WidgetLayoutSpec.chartPillFontSizeSp,
                         typeface = typeface
                     )
                     Image(
@@ -738,7 +740,7 @@ class ChartPriceWidget : GlanceAppWidget() {
                         text = changeText,
                         style = TextStyle(
                             color = textColor,
-                            fontSize = 11.5.sp
+                            fontSize = WidgetLayoutSpec.chartPillFontSizeSp.sp
                         )
                     )
                 }

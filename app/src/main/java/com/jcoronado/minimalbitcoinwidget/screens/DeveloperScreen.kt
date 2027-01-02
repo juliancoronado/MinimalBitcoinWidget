@@ -53,9 +53,15 @@ import com.jcoronado.minimalbitcoinwidget.AppDatabase
 import com.jcoronado.minimalbitcoinwidget.DebugLog
 import com.jcoronado.minimalbitcoinwidget.R
 import kotlinx.coroutines.launch
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.Switch
+import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
+import com.jcoronado.minimalbitcoinwidget.utils.ReviewEligibilitySnapshot
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
@@ -82,7 +88,9 @@ fun DeveloperOptionsScreen(
     persistedPercentChange: String,
     persistedCurrency: String,
     onApplyChanges: (price: String, percentChange: String, currency: String) -> Unit,
-    onNavigateToLogs: () -> Unit
+    onNavigateToLogs: () -> Unit,
+    reviewSnapshot: ReviewEligibilitySnapshot? = null,
+    onNavigateToInAppReview: () -> Unit = {}
 ) {
     val view = LocalView.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -144,6 +152,10 @@ fun DeveloperOptionsScreen(
                 .padding(horizontal = 12.dp)
                 .fillMaxSize()
         ) {
+            val itemCount = if (mockUiEnabled) 4 else 3
+            val colors =
+                ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
+
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -151,17 +163,15 @@ fun DeveloperOptionsScreen(
                 )
             ) {
                 item {
-                    val colors =
-                        ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
                     SegmentedListItem(
                         colors = colors,
                         shapes = ListItemDefaults.segmentedShapes(
-                            index = 0, count = if (mockUiEnabled) 3 else 2
+                            index = 0, count = itemCount
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                         leadingContent = {
                             Icon(
-                                painterResource(R.drawable.rounded_notes_24), "TODO"
+                                painterResource(R.drawable.rounded_notes_24), "Widget logs"
                             )
                         },
                         content = {
@@ -172,7 +182,7 @@ fun DeveloperOptionsScreen(
                         },
                         trailingContent = {
                             Icon(
-                                painterResource(R.drawable.rounded_chevron_forward_24), "TODO"
+                                painterResource(R.drawable.rounded_chevron_forward_24), "Open widget logs"
                             )
                         },
                         onClick = {
@@ -182,17 +192,49 @@ fun DeveloperOptionsScreen(
                     )
                 }
                 item {
-                    val colors =
-                        ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
+                    val reviewSubtitle = when {
+                        reviewSnapshot == null -> "Inspect status, trigger, or reset"
+                        reviewSnapshot.isEligible -> "Eligible"
+                        else -> "Ineligible (${reviewSnapshot.reason?.name ?: "UNKNOWN"})"
+                    }
                     SegmentedListItem(
                         colors = colors,
                         shapes = ListItemDefaults.segmentedShapes(
-                            index = 1, count = if (mockUiEnabled) 3 else 2
+                            index = 1, count = itemCount
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                         leadingContent = {
                             Icon(
-                                painterResource(R.drawable.rounded_bug_report_24), "TODO"
+                                painterResource(R.drawable.rounded_star_24), "In-App Review"
+                            )
+                        },
+                        content = {
+                            Text("In-App Review", fontWeight = FontWeight.Medium)
+                        },
+                        supportingContent = {
+                            Text(reviewSubtitle)
+                        },
+                        trailingContent = {
+                            Icon(
+                                painterResource(R.drawable.rounded_chevron_forward_24), "Open In-App Review"
+                            )
+                        },
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            onNavigateToInAppReview()
+                        },
+                    )
+                }
+                item {
+                    SegmentedListItem(
+                        colors = colors,
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = 2, count = itemCount
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        leadingContent = {
+                            Icon(
+                                painterResource(R.drawable.rounded_bug_report_24), "Mock UI"
                             )
                         },
                         content = {
@@ -214,13 +256,11 @@ fun DeveloperOptionsScreen(
                 }
                 if (mockUiEnabled) {
                     item {
-                        val colors =
-                            ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
                         CompositionLocalProvider(LocalRippleConfiguration provides null) {
                             SegmentedListItem(
                                 colors = colors,
                                 shapes = ListItemDefaults.segmentedShapes(
-                                    index = 2, count = 3
+                                    index = 3, count = itemCount
                                 ),
                                 content = {},
                                 supportingContent = {
@@ -299,6 +339,201 @@ fun DeveloperOptionsScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun InAppReviewDebugScreen(
+    reviewSnapshot: ReviewEligibilitySnapshot,
+    onTriggerInAppReview: () -> Unit,
+    onResetInAppReviewState: () -> Unit,
+    onBack: () -> Unit
+) {
+    val view = LocalView.current
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val colors =
+        ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
+
+    val lastPromptLabel = remember(reviewSnapshot.lastPromptTimestamp) {
+        if (reviewSnapshot.lastPromptTimestamp > 0L) {
+            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                .format(Date(reviewSnapshot.lastPromptTimestamp))
+        } else {
+            "Never"
+        }
+    }
+    val statusText = if (reviewSnapshot.isEligible) {
+        "Eligible"
+    } else {
+        "Ineligible (${reviewSnapshot.reason?.name ?: "UNKNOWN"})"
+    }
+
+    val statusRows = listOf(
+        "App launches" to "${reviewSnapshot.appLaunchCount} / ${AppConstants.REVIEW_MIN_APP_LAUNCHES}",
+        "Days since install" to "${reviewSnapshot.daysSinceInstall} / ${AppConstants.REVIEW_MIN_DAYS_SINCE_INSTALL}",
+        "Placed widget" to if (reviewSnapshot.hasPlacedWidget) "Yes" else "No",
+        "Prompts attempted" to "${reviewSnapshot.promptCount} / ${AppConstants.REVIEW_MAX_LIFETIME_PROMPTS}",
+        "Last prompt" to lastPromptLabel,
+        "Manual rate clicked" to if (reviewSnapshot.manuallyRated) "Yes" else "No"
+    )
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = "In-App Review",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        onBack()
+                    }) {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_arrow_back_24),
+                            contentDescription = stringResource(R.string.back_icon_description)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors().copy(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ),
+                scrollBehavior = scrollBehavior
+            )
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .padding(innerPadding)
+                .padding(horizontal = 12.dp)
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 24.dp
+            )
+        ) {
+            item {
+                SectionHeader("Status", top = true)
+            }
+            item {
+                CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                    SegmentedListItem(
+                        colors = colors,
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = 0,
+                            count = statusRows.size + 1
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        leadingContent = {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_star_24),
+                                contentDescription = "Eligibility",
+                                tint = if (reviewSnapshot.isEligible) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        },
+                        content = {
+                            Text("Eligibility", fontWeight = FontWeight.Medium)
+                        },
+                        supportingContent = {
+                            Text(
+                                text = statusText,
+                                color = if (reviewSnapshot.isEligible) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                fontWeight = FontWeight.Medium
+                            )
+                        },
+                        onClick = {},
+                    )
+                }
+            }
+            itemsIndexed(statusRows) { idx, (label, value) ->
+                CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                    SegmentedListItem(
+                        colors = colors,
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = idx + 1,
+                            count = statusRows.size + 1
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = {
+                            Text(label, fontWeight = FontWeight.Medium)
+                        },
+                        trailingContent = {
+                            Text(
+                                text = value,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        onClick = {},
+                    )
+                }
+            }
+            item {
+                SectionHeader("Actions")
+            }
+            item {
+                CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                    SegmentedListItem(
+                        colors = colors,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                        content = {},
+                        supportingContent = {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                            onTriggerInAppReview()
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Trigger Review")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                            onResetInAppReviewState()
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Reset State")
+                                    }
+                                }
+                                Text(
+                                    text = "Play review sheet only renders on Google Play / Internal Test Track installs.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        onClick = {},
+                    )
                 }
             }
         }

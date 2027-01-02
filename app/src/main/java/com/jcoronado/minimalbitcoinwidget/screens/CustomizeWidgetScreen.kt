@@ -1,21 +1,20 @@
 package com.jcoronado.minimalbitcoinwidget.screens
 
 import android.annotation.SuppressLint
-import android.content.res.Configuration
 import android.os.Build
-import android.view.ContextThemeWrapper
 import android.view.HapticFeedbackConstants
-import android.widget.FrameLayout
-import android.widget.RemoteViews
 import androidx.annotation.StringRes
-import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,110 +22,116 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LoadingIndicatorDefaults
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.glance.appwidget.compose
 import com.jcoronado.minimalbitcoinwidget.R
+import com.jcoronado.minimalbitcoinwidget.classes.AppConstants
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetColorStyle
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetFont
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetPriceSize
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetStyleConfig
 import com.jcoronado.minimalbitcoinwidget.classes.WidgetTheme
-import com.jcoronado.minimalbitcoinwidget.ui.components.PLACEHOLDER_SPARKLINE_PRICES
-import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidget
-import com.jcoronado.minimalbitcoinwidget.widgets.glance.PriceWidgetState
-import com.jcoronado.minimalbitcoinwidget.widgets.glance.ChartPriceWidget
+import com.jcoronado.minimalbitcoinwidget.classes.WidgetTransparentTextColor
+import com.jcoronado.minimalbitcoinwidget.ui.components.LiveWidgetPreview
+import com.jcoronado.minimalbitcoinwidget.widgets.glance.WidgetPreviewSizeUtils
 
 enum class PreviewWidgetType(@StringRes val labelResId: Int) {
     PRICE(R.string.widget_preview_price),
     CHART(R.string.widget_preview_chart)
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CustomizeWidgetScreen(
+    widgetType: PreviewWidgetType,
+    placedSize: DpSize? = null,
     currentFont: WidgetFont,
     currentPriceSize: WidgetPriceSize = WidgetPriceSize.DEFAULT,
     currentColorStyle: WidgetColorStyle = WidgetColorStyle.DYNAMIC,
     currentTheme: WidgetTheme = WidgetTheme.SYSTEM,
+    currentTransparentBackground: Boolean = false,
+    currentTransparentTextColor: WidgetTransparentTextColor = WidgetTransparentTextColor.DEFAULT,
     price: Double,
     percentageChange: Double,
     currency: String,
     @StringRes intervalLabelResId: Int,
     sparklinePrices: List<Double> = emptyList(),
-    onSave: (WidgetFont, WidgetPriceSize, WidgetColorStyle, WidgetTheme) -> Unit,
+    saveEnabled: Boolean = true,
+    onSave: (WidgetStyleConfig) -> Unit,
     onBack: () -> Unit
 ) {
     val view = LocalView.current
-    val coroutineScope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val pagerState = rememberPagerState(pageCount = { PreviewWidgetType.entries.size })
     var selectedFont by remember(currentFont) { mutableStateOf(currentFont) }
     var selectedPriceSize by remember(currentPriceSize) { mutableStateOf(currentPriceSize) }
     var selectedColorStyle by remember(currentColorStyle) { mutableStateOf(currentColorStyle) }
     var selectedTheme by remember(currentTheme) { mutableStateOf(currentTheme) }
+    var selectedTransparentBackground by remember(currentTransparentBackground) { mutableStateOf(currentTransparentBackground) }
+    var selectedTransparentTextColor by remember(currentTransparentTextColor) { mutableStateOf(currentTransparentTextColor) }
 
-    val isDefault = selectedFont == WidgetFont.DEFAULT &&
-        selectedPriceSize == WidgetPriceSize.DEFAULT &&
-        selectedColorStyle == WidgetColorStyle.DEFAULT &&
-        selectedTheme == WidgetTheme.DEFAULT
+    val selectedStyle = WidgetStyleConfig.fromEnums(
+        font = selectedFont,
+        priceSize = selectedPriceSize,
+        colorStyle = selectedColorStyle,
+        theme = selectedTheme,
+        transparentBackground = selectedTransparentBackground,
+        transparentTextColor = selectedTransparentTextColor
+    )
+
+    val isDefault = selectedStyle == WidgetStyleConfig.APP_DEFAULT
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.customize_widget),
+                        text = stringResource(
+                            when (widgetType) {
+                                PreviewWidgetType.PRICE -> R.string.widget_name_price
+                                PreviewWidgetType.CHART -> R.string.widget_name_chart
+                            }
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Medium
                     )
@@ -150,6 +155,8 @@ fun CustomizeWidgetScreen(
                             selectedPriceSize = WidgetPriceSize.DEFAULT
                             selectedColorStyle = WidgetColorStyle.DEFAULT
                             selectedTheme = WidgetTheme.DEFAULT
+                            selectedTransparentBackground = false
+                            selectedTransparentTextColor = WidgetTransparentTextColor.DEFAULT
                         },
                         enabled = !isDefault
                     ) {
@@ -186,106 +193,43 @@ fun CustomizeWidgetScreen(
                     top = true
                 )
 
-                CompositionLocalProvider(LocalRippleConfiguration provides null) {
-                    SegmentedListItem(
-                        onClick = {},
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
-                        shapes = ListItemDefaults.segmentedShapes(
-                            index = 0,
-                            count = 1
-                        )
+                val isTransparent = selectedTransparentBackground
+                val isDarkWallpaper = selectedTransparentTextColor == WidgetTransparentTextColor.LIGHT
+                val previewStageShape = ListItemDefaults.segmentedShapes(index = 0, count = 1).shape
+
+                WallpaperPreviewStage(
+                    isTransparent = isTransparent,
+                    isDarkWallpaper = isDarkWallpaper,
+                    shape = previewStageShape,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 18.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            HorizontalPager(
-                                state = pagerState,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(CHART_PREVIEW_HEIGHT)
-                            ) { page ->
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    val widgetType = PreviewWidgetType.entries[page]
-                                    GlanceWidgetPreviewCard(
-                                        selectedWidgetType = widgetType,
-                                        selectedFont = selectedFont,
-                                        selectedPriceSize = selectedPriceSize,
-                                        selectedColorStyle = selectedColorStyle,
-                                        selectedTheme = selectedTheme,
-                                        price = if (price > 0.0) price else 62884.21,
-                                        percentageChange = if (price > 0.0) percentageChange else 2.03,
-                                        currency = if (currency.isNotBlank()) currency else "USD",
-                                        intervalLabelResId = if (intervalLabelResId != 0) intervalLabelResId else R.string.interval_7d,
-                                        sparklinePrices = sparklinePrices
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            // Pixel-style Interactive Indicator Dots
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val activeColor = MaterialTheme.colorScheme.primary
-                                val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-
-                                repeat(PreviewWidgetType.entries.size) { pageIndex ->
-                                    Box(
-                                        modifier = Modifier
-                                            .height(20.dp)
-                                            .clickable(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = null
-                                            ) {
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                coroutineScope.launch {
-                                                    pagerState.animateScrollToPage(pageIndex)
-                                                }
-                                            }
-                                            .padding(horizontal = 2.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .layout { measurable, _ ->
-                                                    val scrollPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                                                    val distance = kotlin.math.abs(scrollPosition - pageIndex)
-                                                    val progress = (1f - distance).coerceIn(0f, 1f)
-                                                    val widthPx = lerp(6.dp, 18.dp, progress).roundToPx()
-                                                    val heightPx = 6.dp.roundToPx()
-                                                    val placeable = measurable.measure(
-                                                        Constraints.fixed(widthPx, heightPx)
-                                                    )
-                                                    layout(widthPx, heightPx) {
-                                                        placeable.placeRelative(0, 0)
-                                                    }
-                                                }
-                                                .drawBehind {
-                                                    val scrollPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                                                    val distance = kotlin.math.abs(scrollPosition - pageIndex)
-                                                    val progress = (1f - distance).coerceIn(0f, 1f)
-                                                    val dotColor = lerp(inactiveColor, activeColor, progress)
-                                                    val radius = size.height / 2f
-                                                    drawRoundRect(
-                                                        color = dotColor,
-                                                        cornerRadius = CornerRadius(radius, radius)
-                                                    )
-                                                }
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        val resolvedPreviewSize = WidgetPreviewSizeUtils.resolvePreviewSize(
+                            widgetType = widgetType,
+                            placedSize = placedSize,
+                            maxStageWidth = maxWidth,
+                            maxStageHeight = CHART_PREVIEW_HEIGHT
+                        )
+                        GlanceWidgetPreviewCard(
+                            selectedWidgetType = widgetType,
+                            selectedFont = selectedFont,
+                            selectedPriceSize = selectedPriceSize,
+                            selectedColorStyle = selectedColorStyle,
+                            selectedTheme = selectedTheme,
+                            selectedTransparentBackground = selectedTransparentBackground,
+                            selectedTransparentTextColor = selectedTransparentTextColor,
+                            price = if (price > 0.0) price else AppConstants.PREVIEW_PLACEHOLDER_PRICE,
+                            percentageChange = if (price > 0.0) percentageChange else AppConstants.PREVIEW_PLACEHOLDER_PERCENT_CHANGE,
+                            currency = currency.ifBlank { "USD" },
+                            intervalLabelResId = if (intervalLabelResId != 0) intervalLabelResId else R.string.interval_7d,
+                            sparklinePrices = sparklinePrices,
+                            previewSizeOverride = resolvedPreviewSize
+                        )
                     }
                 }
             }
@@ -411,52 +355,117 @@ fun CustomizeWidgetScreen(
                     }
                 }
 
-                val themeEntries = WidgetTheme.entries
-
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     SectionHeader(
-                        title = stringResource(R.string.widget_theme)
+                        title = stringResource(R.string.widget_background)
                     )
 
-                    themeEntries.forEachIndexed { index, theme ->
-                        val isSelected = (theme == selectedTheme)
-                        SegmentedListItem(
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                selectedTheme = theme
-                            },
-                            colors = colors,
-                            shapes = ListItemDefaults.segmentedShapes(
-                                index = index,
-                                count = themeEntries.size
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            content = {
-                                Text(
-                                    text = stringResource(theme.labelResId),
-                                    fontWeight = FontWeight.Medium
-                                )
-                            },
-                            trailingContent = {
-                                RadioButton(
-                                    selected = isSelected,
-                                    onClick = null
-                                )
-                            }
+                    SegmentedListItem(
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            selectedTransparentBackground = !selectedTransparentBackground
+                        },
+                        colors = colors,
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = 0,
+                            count = 1
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = {
+                            Text(
+                                text = stringResource(R.string.widget_colors_transparent),
+                                fontWeight = FontWeight.Medium
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = selectedTransparentBackground,
+                                onCheckedChange = null
+                            )
+                        }
+                    )
+                }
+
+                if (selectedTransparentBackground) {
+                    val textColorEntries = WidgetTransparentTextColor.entries
+
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        SectionHeader(
+                            title = stringResource(R.string.widget_text_color)
                         )
+
+                        textColorEntries.forEachIndexed { index, textColor ->
+                            val isSelected = (textColor == selectedTransparentTextColor)
+                            SegmentedListItem(
+                                onClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    selectedTransparentTextColor = textColor
+                                },
+                                colors = colors,
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = textColorEntries.size
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                content = {
+                                    Text(
+                                        text = stringResource(textColor.labelResId),
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                },
+                                trailingContent = {
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = null
+                                    )
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    val themeEntries = WidgetTheme.entries
+
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        SectionHeader(
+                            title = stringResource(R.string.widget_theme)
+                        )
+
+                        themeEntries.forEachIndexed { index, theme ->
+                            val isSelected = (theme == selectedTheme)
+                            SegmentedListItem(
+                                onClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    selectedTheme = theme
+                                },
+                                colors = colors,
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = themeEntries.size
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                content = {
+                                    Text(
+                                        text = stringResource(theme.labelResId),
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                },
+                                trailingContent = {
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = null
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
 
                 Button(
                     onClick = {
                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        onSave(
-                            selectedFont,
-                            selectedPriceSize,
-                            selectedColorStyle,
-                            selectedTheme
-                        )
+                        onSave(selectedStyle)
                     },
+                    enabled = saveEnabled,
                     shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
                     modifier = Modifier
                         .padding(top = 8.dp)
@@ -475,47 +484,129 @@ fun CustomizeWidgetScreen(
     }
 }
 
-private val MINIMAL_PREVIEW_WIDTH = 208.dp
-private val MINIMAL_PREVIEW_HEIGHT = 108.dp
+private val MINIMAL_PREVIEW_WIDTH = WidgetPreviewSizeUtils.DEFAULT_PRICE_PREVIEW_SIZE.width
+private val MINIMAL_PREVIEW_HEIGHT = WidgetPreviewSizeUtils.DEFAULT_PRICE_PREVIEW_SIZE.height
 
-private val CHART_PREVIEW_WIDTH = 180.dp
-private val CHART_PREVIEW_HEIGHT = 184.dp
+private val CHART_PREVIEW_WIDTH = WidgetPreviewSizeUtils.DEFAULT_CHART_PREVIEW_SIZE.width
+private val CHART_PREVIEW_HEIGHT = WidgetPreviewSizeUtils.DEFAULT_CHART_PREVIEW_SIZE.height
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun WallpaperPreviewStage(
+    isTransparent: Boolean,
+    isDarkWallpaper: Boolean,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val wallpaperAlpha by animateFloatAsState(
+        targetValue = if (isTransparent) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "wallpaperAlpha"
+    )
+    val colorScheme = MaterialTheme.colorScheme
+    val wallpaperBase by animateColorAsState(
+        targetValue = if (isDarkWallpaper) {
+            lerp(Color(0xFF10131A), colorScheme.primary, 0.08f)
+        } else {
+            lerp(Color(0xFFEDF1F7), colorScheme.primary, 0.06f)
+        },
+        animationSpec = tween(durationMillis = 250),
+        label = "wallpaperBase"
+    )
+    val wallpaperBlob1 by animateColorAsState(
+        targetValue = if (isDarkWallpaper) {
+            lerp(Color(0xFF283552), colorScheme.primary, 0.35f).copy(alpha = 0.55f)
+        } else {
+            lerp(Color(0xFFD3E1F5), colorScheme.primary, 0.28f).copy(alpha = 0.65f)
+        },
+        animationSpec = tween(durationMillis = 250),
+        label = "wallpaperBlob1"
+    )
+    val wallpaperBlob2 by animateColorAsState(
+        targetValue = if (isDarkWallpaper) {
+            lerp(Color(0xFF2D2445), colorScheme.tertiary, 0.35f).copy(alpha = 0.50f)
+        } else {
+            lerp(Color(0xFFE5D7F2), colorScheme.tertiary, 0.28f).copy(alpha = 0.60f)
+        },
+        animationSpec = tween(durationMillis = 250),
+        label = "wallpaperBlob2"
+    )
+    val wallpaperBlob3 by animateColorAsState(
+        targetValue = if (isDarkWallpaper) {
+            lerp(Color(0xFF1E3246), colorScheme.secondary, 0.25f).copy(alpha = 0.35f)
+        } else {
+            lerp(Color(0xFFD8EAF0), colorScheme.secondary, 0.20f).copy(alpha = 0.45f)
+        },
+        animationSpec = tween(durationMillis = 250),
+        label = "wallpaperBlob3"
+    )
+
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .drawBehind {
+                if (wallpaperAlpha > 0f) {
+                    drawRect(color = wallpaperBase.copy(alpha = wallpaperAlpha))
+                    val radius1 = size.maxDimension * 0.72f
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                wallpaperBlob1.copy(alpha = wallpaperBlob1.alpha * wallpaperAlpha),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.18f, size.height * 0.15f),
+                            radius = radius1
+                        )
+                    )
+                    val radius2 = size.maxDimension * 0.78f
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                wallpaperBlob2.copy(alpha = wallpaperBlob2.alpha * wallpaperAlpha),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.85f, size.height * 0.85f),
+                            radius = radius2
+                        )
+                    )
+                    val radius3 = size.maxDimension * 0.55f
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                wallpaperBlob3.copy(alpha = wallpaperBlob3.alpha * wallpaperAlpha),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.78f, size.height * 0.18f),
+                            radius = radius3
+                        )
+                    )
+                }
+            },
+        content = content
+    )
+}
+
 @SuppressLint("DiscouragedApi", "LocalContextResourcesRead")
 @Composable
-private fun GlanceWidgetPreviewCard(
+internal fun GlanceWidgetPreviewCard(
     selectedWidgetType: PreviewWidgetType,
     selectedFont: WidgetFont,
     selectedPriceSize: WidgetPriceSize,
     selectedColorStyle: WidgetColorStyle,
     selectedTheme: WidgetTheme,
+    selectedTransparentBackground: Boolean = false,
+    selectedTransparentTextColor: WidgetTransparentTextColor,
     price: Double,
     percentageChange: Double,
     currency: String,
     @StringRes intervalLabelResId: Int,
-    sparklinePrices: List<Double>
+    sparklinePrices: List<Double>,
+    previewSizeOverride: DpSize? = null,
+    onPreviewClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val isSystemDark = isSystemInDarkTheme()
-
-    val isPreviewDark = when (selectedTheme) {
-        WidgetTheme.LIGHT -> false
-        WidgetTheme.DARK -> true
-        WidgetTheme.SYSTEM -> isSystemDark
-    }
-
-    val themedContext = remember(context, configuration, isPreviewDark) {
-        val uiModeNight = if (isPreviewDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-        val config = Configuration(configuration).apply {
-            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or uiModeNight
-        }
-        val configContext = context.createConfigurationContext(config)
-        val themeResId = if (isPreviewDark) android.R.style.Theme_DeviceDefault else android.R.style.Theme_DeviceDefault_Light
-        ContextThemeWrapper(configContext, themeResId)
-    }
 
     val widgetCornerRadius = remember(context, density) {
         val systemRadiusId = context.resources.getIdentifier(
@@ -532,117 +623,93 @@ private fun GlanceWidgetPreviewCard(
         RoundedCornerShape(widgetCornerRadius)
     }
 
-    val widgetState = remember(
-        selectedFont,
-        selectedPriceSize,
-        selectedColorStyle,
-        selectedTheme,
-        price,
-        percentageChange,
-        currency,
-        intervalLabelResId,
-        sparklinePrices
-    ) {
-        PriceWidgetState.Available(
-            price = price,
-            changePercentage = percentageChange,
-            intervalLabelResId = intervalLabelResId,
-            currency = currency,
-            fontKey = selectedFont.key,
-            priceSizeKey = selectedPriceSize.key,
-            colorStyleKey = selectedColorStyle.key,
-            themeKey = selectedTheme.key,
-            sparklinePrices = if (intervalLabelResId == R.string.interval_30d) emptyList() else if (sparklinePrices.isNotEmpty()) sparklinePrices else PLACEHOLDER_SPARKLINE_PRICES
-        )
+    val previewSize = previewSizeOverride ?: when (selectedWidgetType) {
+        PreviewWidgetType.PRICE -> DpSize(MINIMAL_PREVIEW_WIDTH, MINIMAL_PREVIEW_HEIGHT)
+        PreviewWidgetType.CHART -> DpSize(CHART_PREVIEW_WIDTH, CHART_PREVIEW_HEIGHT)
     }
 
-    val (previewWidth, previewHeight) = when (selectedWidgetType) {
-        PreviewWidgetType.PRICE -> Pair(MINIMAL_PREVIEW_WIDTH, MINIMAL_PREVIEW_HEIGHT)
-        PreviewWidgetType.CHART -> Pair(CHART_PREVIEW_WIDTH, CHART_PREVIEW_HEIGHT)
-    }
-
-    val remoteViews by produceState<RemoteViews?>(initialValue = null, widgetState, themedContext, selectedWidgetType) {
-        value = try {
-            when (selectedWidgetType) {
-                PreviewWidgetType.PRICE -> {
-                    PriceWidget().compose(
-                        context = themedContext,
-                        size = DpSize(previewWidth, previewHeight),
-                        state = widgetState
-                    )
-                }
-                PreviewWidgetType.CHART -> {
-                    ChartPriceWidget().compose(
-                        context = themedContext,
-                        size = DpSize(previewWidth, previewHeight),
-                        state = widgetState
-                    )
-                }
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
+    val isTransparent = selectedTransparentBackground
+    val transparentBorderAlpha by animateFloatAsState(
+        targetValue = if (isTransparent) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "transparentBorderAlpha"
+    )
+    val dashedOutlineColor by animateColorAsState(
+        targetValue = if (selectedTransparentTextColor == WidgetTransparentTextColor.LIGHT) {
+            Color.White.copy(alpha = 0.32f)
+        } else {
+            Color.Black.copy(alpha = 0.24f)
+        },
+        animationSpec = tween(durationMillis = 250),
+        label = "dashedOutlineColor"
+    )
+    val solidOutlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
 
     Box(
         contentAlignment = Alignment.Center
     ) {
-        val currentViews = remoteViews
-        if (currentViews != null) {
+        Box(
+            modifier = Modifier
+                .width(previewSize.width)
+                .height(previewSize.height)
+        ) {
+            LiveWidgetPreview(
+                widgetType = selectedWidgetType,
+                previewSize = previewSize,
+                widgetShape = widgetShape,
+                selectedFont = selectedFont,
+                selectedPriceSize = selectedPriceSize,
+                selectedColorStyle = selectedColorStyle,
+                selectedTheme = selectedTheme,
+                selectedTransparentBackground = selectedTransparentBackground,
+                selectedTransparentTextColor = selectedTransparentTextColor,
+                price = price,
+                percentageChange = percentageChange,
+                currency = currency,
+                intervalLabelResId = intervalLabelResId,
+                sparklinePrices = sparklinePrices,
+                modifier = Modifier.fillMaxSize()
+            )
+
             Box(
                 modifier = Modifier
-                    .width(previewWidth)
-                    .height(previewHeight)
-            ) {
-                key(isPreviewDark, selectedWidgetType) {
-                    AndroidView(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(widgetShape),
-                        factory = { _ ->
-                            val frameLayout = FrameLayout(themedContext)
-                            val inflated = currentViews.apply(themedContext, frameLayout)
-                            if (inflated != null) {
-                                frameLayout.addView(inflated)
-                            }
-                            frameLayout
-                        },
-                        update = { frameLayout ->
-                            frameLayout.removeAllViews()
-                            val inflated = currentViews.apply(themedContext, frameLayout)
-                            if (inflated != null) {
-                                frameLayout.addView(inflated)
-                            }
+                    .fillMaxSize()
+                    .drawBehind {
+                        val cornerPx = widgetCornerRadius.toPx()
+                        val solidAlpha = 1f - transparentBorderAlpha
+                        if (solidAlpha > 0f) {
+                            drawRoundRect(
+                                color = solidOutlineColor.copy(alpha = solidOutlineColor.alpha * solidAlpha),
+                                cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                style = Stroke(width = 1.dp.toPx())
+                            )
+                        }
+                        if (transparentBorderAlpha > 0f) {
+                            drawRoundRect(
+                                color = dashedOutlineColor.copy(alpha = dashedOutlineColor.alpha * transparentBorderAlpha),
+                                cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                style = Stroke(
+                                    width = 1.25.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(
+                                        floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
+                                        0f
+                                    )
+                                )
+                            )
+                        }
+                    }
+                    .then(
+                        if (onPreviewClick != null) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onPreviewClick
+                            )
+                        } else {
+                            Modifier
                         }
                     )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            shape = widgetShape
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {}
-                        )
-                )
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .width(previewWidth)
-                    .height(previewHeight),
-                contentAlignment = Alignment.Center
-            ) {
-                LoadingIndicator(
-                    modifier = Modifier.size(32.dp),
-                    polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
-                )
-            }
+            )
         }
     }
 }
